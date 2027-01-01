@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.39
+// @version      1.9.40
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,9 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.40: New Post by aria-label Create New Post, spacing
+// applied there. Footer flush confirmed Jan 1 2027.
+//
 // v1.9.39: footer link padding removed, Privacy and Content
 // Policy indent gone. New Post scan all elements, not only
 // button and link. Public label left 70 exact Jan 1 2027.
@@ -1979,7 +1982,8 @@
     var scanButtons = document.querySelectorAll('button, a, div, span');
     for (var sb = 0; sb < scanButtons.length; sb++) {
       var sbText = (scanButtons[sb].textContent || '').replace(/\s+/g, ' ').trim();
-      if (sbText.indexOf('NEW POST') !== -1 && sbText.length < 20 && scanButtons[sb].children.length <= 3) {
+      if ((sbText.indexOf('NEW POST') !== -1 && sbText.length < 30) ||
+          /new post/i.test(scanButtons[sb].getAttribute && scanButtons[sb].getAttribute('aria-label') || '')) {
         var sbRect = scanButtons[sb].getBoundingClientRect();
         lines.push('New Post scan: ' + describeElement(scanButtons[sb]) +
           ' top=' + Math.round(sbRect.top) + ' left=' + Math.round(sbRect.left) +
@@ -2478,10 +2482,12 @@
   function polishDrawer() {
     // New Post spacing: a little air below Blogs button, less
     // dead space below New Post.
-    var buttons = document.querySelectorAll('button, a');
+    var buttons = document.querySelectorAll(
+      'button, a, [aria-label="Create New Post"], [aria-label="New Post"]');
     for (var i = 0; i < buttons.length; i++) {
       var text = (buttons[i].textContent || '').replace(/\s+/g, ' ').trim();
-      if (text.indexOf('NEW POST') !== -1 && text.length < 20) {
+      if ((text.indexOf('NEW POST') !== -1 && text.length < 20) ||
+          /new post/i.test(buttons[i].getAttribute('aria-label') || '')) {
         var rect = buttons[i].getBoundingClientRect();
         if (rect.left < 0 || rect.width === 0) continue;
         buttons[i].style.setProperty('margin-top', '18px', 'important');
@@ -2555,7 +2561,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.39';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.40';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2582,7 +2588,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.39: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.40: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
