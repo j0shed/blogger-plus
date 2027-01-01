@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.38
+// @version      1.9.39
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,10 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.39: footer link padding removed, Privacy and Content
+// Policy indent gone. New Post scan all elements, not only
+// button and link. Public label left 70 exact Jan 1 2027.
+//
 // v1.9.38: Public label left 64 to 70 matching Reading List,
 // footer separator dot text nodes removed, New Post and
 // footer scan in dump. Joshua Jan 1 2027.
@@ -1972,10 +1976,10 @@
     }
     lines.push('Blogs button condensed class: ' +
       (blogsBtn ? blogsBtn.classList.contains('blogger-plus-condensed') : 'no button'));
-    var scanButtons = document.querySelectorAll('button, a');
+    var scanButtons = document.querySelectorAll('button, a, div, span');
     for (var sb = 0; sb < scanButtons.length; sb++) {
       var sbText = (scanButtons[sb].textContent || '').replace(/\s+/g, ' ').trim();
-      if (sbText.indexOf('NEW POST') !== -1 && sbText.length < 20) {
+      if (sbText.indexOf('NEW POST') !== -1 && sbText.length < 20 && scanButtons[sb].children.length <= 3) {
         var sbRect = scanButtons[sb].getBoundingClientRect();
         lines.push('New Post scan: ' + describeElement(scanButtons[sb]) +
           ' top=' + Math.round(sbRect.top) + ' left=' + Math.round(sbRect.left) +
@@ -2518,6 +2522,9 @@
         link.style.setProperty('display', 'block', 'important');
         link.style.setProperty('margin', '0', 'important');
         link.style.setProperty('font-size', '13px', 'important');
+        link.style.setProperty('padding-left', '0', 'important');
+        link.style.setProperty('padding-right', '0', 'important');
+        link.style.setProperty('text-indent', '0', 'important');
       });
     }
   }
@@ -2548,7 +2555,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.38';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.39';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2575,7 +2582,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.38: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.39: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
