@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.21
+// @version      1.9.22
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,12 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.22: Public menuitem gets the same first child div as
+// native rows, div.Cgh4Db.MbhUzd[jsname=ksKsZd], missing in
+// earlier builds. Structure dump now reports rendered height,
+// top, visibility, opacity, colour, and font size for Public
+// and Reading List rows. No height forcing, that broke v1.9.19.
+//
 // v1.9.21: sun/moon toggle moved to top bar next to the bell,
 // Joshua Jan 1 2027. Works again after revert.
 //
@@ -1774,6 +1780,22 @@
       lines.push('  ' + index + ' ' + line);
     });
     var moved = document.querySelector('.blogger-plus-public-menuitem');
+    function metrics(label, el) {
+      if (!el) { lines.push(label + ': none'); return; }
+      var rect = el.getBoundingClientRect();
+      var cs = window.getComputedStyle(el);
+      lines.push(label + ': height=' + Math.round(rect.height) +
+        ' top=' + Math.round(rect.top) + ' left=' + Math.round(rect.left) +
+        ' display=' + cs.display + ' visibility=' + cs.visibility +
+        ' opacity=' + cs.opacity + ' color=' + cs.color +
+        ' font-size=' + cs.fontSize + ' overflow=' + cs.overflow);
+    }
+    metrics('Reading List row metrics',
+      readingLabel ? readingLabel.closest('span[role="menuitem"]') : null);
+    metrics('Public row metrics',
+      document.querySelector('.blogger-plus-public-menuitem'));
+    metrics('Public label metrics',
+      document.querySelector('.blogger-plus-public-menuitem span.L8lkGc'));
     lines.push('Moved Public row ancestry:');
     ancestryOf(moved).forEach(function (line, index) {
       lines.push('  ' + index + ' ' + line);
@@ -1997,6 +2019,10 @@
     var item = document.createElement('span');
     item.className = readingRow.className + ' blogger-plus-public-menuitem';
     item.setAttribute('role', 'menuitem');
+    var ripple = document.createElement('div');
+    ripple.className = 'Cgh4Db MbhUzd';
+    ripple.setAttribute('jsname', 'ksKsZd');
+    item.appendChild(ripple);
     var inner = document.createElement('div');
     inner.className = 'clmEye';
     inner.setAttribute('jsname', 'zhTGFf');
@@ -2083,7 +2109,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.21';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.22';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2110,7 +2136,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.21: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.22: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
