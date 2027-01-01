@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.60
+// @version      1.9.61
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,8 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.61: Shift-click capture handler fix, Jan 1 2027.
+//
 // v1.9.60: full page design dump in Shift-click copy.
 // Joshua Jan 1 2027.
 //
@@ -2590,6 +2592,16 @@
   }
 
 
+  document.addEventListener('click', function (event) {
+    if (!event.shiftKey) return;
+    var btn = document.getElementById('blogger-plus-blogs-btn');
+    if (btn && (event.target === btn || btn.contains(event.target))) {
+      event.preventDefault();
+      event.stopPropagation();
+      copyDrawerStructure();
+    }
+  }, true);
+
   function ensureToolsButton() {
     if (!document.body || document.getElementById('blogger-plus-tools-btn')) return;
     var btn = document.createElement('button');
@@ -2708,7 +2720,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.60';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.61';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2735,7 +2747,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.60: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.61: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
