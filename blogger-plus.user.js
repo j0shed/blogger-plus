@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.6
+// @version      1.9.7
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,14 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.7: screenshot fixes Jan 1 2027. Blogger option text in
+// the DOM contains each blog name twice, so names are cleaned
+// by halving exact duplicates. Search query survives panel
+// rebuilds and filtering reapplies. Favicon status shows in the
+// panel header, and if option values are not numeric blog IDs,
+// hosts are learned by parsing the Blogger home page for blog
+// names near blog URLs and IDs.
+//
 // v1.9.6: Blogs button back under the header, Joshua's call.
 // Favicons for every blog: Blogger's redirect endpoint,
 // ./blog/redirect.g?blogID=<id>&type=blog, works for any blog
@@ -762,6 +770,22 @@
 
   // Normalize a native select, or a listbox with option children,
   // into plain option objects the picker can use either way.
+  function cleanBlogName(text) {
+    var name = (text || '').replace(/\s+/g, ' ').trim();
+    name = name.replace(/[\uFFFD\u25A1]+$/g, '').trim();
+    // Blogger DOM option text contains the name twice, for
+    // example Syko NewsSyko News. Halve exact duplicates.
+    while (name.length > 1 && name.length % 2 === 0) {
+      var half = name.length / 2;
+      if (name.slice(0, half) === name.slice(half)) {
+        name = name.slice(0, half).trim();
+      } else {
+        break;
+      }
+    }
+    return name;
+  }
+
   function getBlogOptions(control) {
     var result = [];
     if (!control) return result;
@@ -769,7 +793,7 @@
       for (var i = 0; i < control.options.length; i++) {
         var opt = control.options[i];
         result.push({
-          text: (opt.text || '').trim(),
+          text: cleanBlogName(opt.text || ''),
           value: opt.value || '',
           disabled: !!opt.disabled,
           selected: !!opt.selected,
@@ -782,7 +806,7 @@
     for (var j = 0; j < children.length; j++) {
       var child = children[j];
       result.push({
-        text: (child.textContent || '').replace(/\s+/g, ' ').trim(),
+        text: cleanBlogName(child.textContent || ''),
         value: child.getAttribute('data-value') || child.getAttribute('value') ||
           child.id || '',
         disabled: child.getAttribute('aria-disabled') === 'true' || !!child.disabled,
@@ -878,7 +902,10 @@
       if (hostForOption(opt, map)) continue;
       queue.push(opt);
     }
-    if (!queue.length) return;
+    if (!queue.length) {
+      learnHostsFromHomePage(options);
+      return;
+    }
     faviconLearningStarted = true;
     var index = 0;
     var learnedAny = false;
@@ -916,6 +943,49 @@
         });
     }
     next();
+  }
+
+  var homeLearningStarted = false;
+
+  // Fallback favicon learning when option values are not numeric
+  // blog IDs: fetch the Blogger home page same-origin and look
+  // for each blog name near a blog URL or blog ID in the markup.
+  function learnHostsFromHomePage(options) {
+    if (homeLearningStarted) return;
+    homeLearningStarted = true;
+    fetch('https://draft.blogger.com/', { credentials: 'include' })
+      .then(function (response) { return response.text(); })
+      .then(function (html) {
+        var map = loadBlogMap();
+        var learnedAny = false;
+        for (var i = 0; i < options.length; i++) {
+          var opt = options[i];
+          if (opt.disabled || opt.text.indexOf('New Blog') === 0) continue;
+          if (hostForOption(opt, map)) continue;
+          var at = html.indexOf(opt.text);
+          if (at === -1) continue;
+          var near = html.slice(Math.max(0, at - 2000), at + 2000);
+          var urlMatch = near.match(/https?:\/\/([a-z0-9-]+(?:\.[a-z0-9-]+)+)\//i);
+          if (urlMatch && urlMatch[1] !== 'draft.blogger.com' &&
+              urlMatch[1].indexOf('google.') === -1 &&
+              urlMatch[1].indexOf('gstatic.') === -1) {
+            var entry = { name: opt.text, host: urlMatch[1], url: 'https://' + urlMatch[1] + '/' };
+            if (opt.value) map[opt.value] = entry;
+            map['name:' + opt.text] = entry;
+            learnedAny = true;
+          }
+        }
+        if (learnedAny) {
+          saveBlogMap(map);
+          if (blogPickerBtn) blogPickerBtn.dataset.signature = '';
+          if (blogsBtn) blogsBtn.dataset.signature = '';
+          buildBlogPicker();
+          renderBlogsButton();
+        }
+      })
+      .catch(function () {
+        // Home page could not be read. Letter tiles stay.
+      });
   }
 
   function hostForOption(opt, map) {
@@ -990,8 +1060,8 @@
     blogPickerPanel.style.display = 'flex';
     if (blogPickerBtn) blogPickerBtn.setAttribute('aria-expanded', 'true');
     if (blogPickerSearch) {
-      blogPickerSearch.value = '';
-      filterBlogPicker('');
+      blogPickerSearch.value = blogPickerQuery;
+      filterBlogPicker(blogPickerQuery);
       blogPickerSearch.focus();
     }
     var selectedRow = blogPickerPanel.querySelector('.blogger-dark-blog-picker-selected');
@@ -1240,7 +1310,15 @@
     title.textContent = 'Blogs ';
     var count = document.createElement('span');
     count.id = 'blogger-dark-blog-picker-count';
-    count.textContent = blogCount + ' blogs';
+    var learnedCount = 0;
+    var numericCount = 0;
+    for (var lc = 0; lc < options.length; lc++) {
+      if (options[lc].disabled || options[lc].text.indexOf('New Blog') === 0) continue;
+      if (hostForOption(options[lc], map)) learnedCount++;
+      if (/^\d+$/.test(options[lc].value || '')) numericCount++;
+    }
+    count.textContent = blogCount + ' blogs, favicons ' + learnedCount +
+      ' of ' + blogCount + ', IDs ' + numericCount;
     title.appendChild(count);
     header.appendChild(title);
     var closeBtn = document.createElement('button');
@@ -1256,7 +1334,9 @@
     blogPickerSearch.type = 'search';
     blogPickerSearch.placeholder = 'Search blogs';
     blogPickerSearch.setAttribute('aria-label', 'Search blogs');
+    blogPickerSearch.value = blogPickerQuery;
     blogPickerSearch.addEventListener('input', function () {
+      blogPickerQuery = blogPickerSearch.value;
       filterBlogPicker(blogPickerSearch.value);
     });
     blogPickerSearch.addEventListener('keydown', function (event) {
@@ -1336,6 +1416,7 @@
       document.addEventListener('keydown', blogPickerKeyDown);
       blogPickerListenersAdded = true;
     }
+    if (blogPickerQuery) filterBlogPicker(blogPickerQuery);
     if (wasOpen) openBlogPicker();
   }
 
@@ -1399,6 +1480,7 @@
   }
 
   var blogsBtn = null;
+  var blogPickerQuery = '';
   var currentBlogName = '';
   var currentBlogHost = '';
 
@@ -1444,7 +1526,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.6';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.7';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       buildBlogPicker();
@@ -1467,7 +1549,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.6: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.7: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
