@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.105
+// @version      1.9.106
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -808,7 +808,7 @@
     '}',
     '#blogger-plus-notices-panel {',
     '  position: fixed !important; right: 16px !important; top: 64px !important;',
-    '  width: 280px !important; max-width: calc(100vw - 32px) !important;',
+    '  width: 256px !important; max-width: calc(100vw - 32px) !important;',
     '  max-height: calc(100dvh - 96px) !important; overflow-y: auto !important;',
     '  z-index: 2147483646 !important; display: none;',
     '  background-color: #ffffff !important; color: #202124 !important;',
@@ -846,7 +846,7 @@
     '#blogger-dark-blog-picker-panel {',
     '  position: fixed !important; top: 64px !important; left: 0 !important; bottom: 0 !important;',
     '  height: calc(100dvh - 64px) !important; max-height: calc(100dvh - 64px) !important;',
-    '  width: 280px !important; max-width: 94vw !important;',
+    '  width: 256px !important; max-width: 94vw !important;',
     '  display: none; flex-direction: column !important;',
     '  background-color: #ffffff !important; color: #202124 !important;',
     '  border-right: 1px solid #dadce0 !important; padding: 0 !important;',
@@ -2934,7 +2934,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.105';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.106';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2961,7 +2961,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.105: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.106: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
