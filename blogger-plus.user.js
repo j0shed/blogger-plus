@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.35
+// @version      1.9.36
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,10 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.36: condensed icon rail, all section icons on side,
+// Joshua Jan 1 2027. Rail built from native nav rows, icon
+// glyph and link copied, tooltips name each section.
+//
 // v1.9.35: footer separator dots hidden, gaps tightened,
 // Public icon and label size matched, New Post match by
 // containing text. Condensed mode confirmed Jan 1 2027.
@@ -405,6 +409,19 @@
     '  align-items: center !important; pointer-events: none !important;',
     '}',
     '.blogger-plus-panel-logo { display: inline-flex !important; align-items: center !important; }',
+    '#blogger-plus-icon-rail {',
+    '  position: fixed !important; left: 8px !important; top: 124px !important;',
+    '  z-index: 2147483645 !important; display: none; flex-direction: column !important;',
+    '  gap: 4px !important; width: 52px !important; align-items: center !important;',
+    '}',
+    '.blogger-plus-rail-btn {',
+    '  width: 44px !important; height: 44px !important; border-radius: 50% !important;',
+    '  border: none !important; background: transparent !important;',
+    '  color: inherit !important; cursor: pointer !important;',
+    '  display: flex !important; align-items: center !important; justify-content: center !important;',
+    '  font-size: 24px !important; text-decoration: none !important;',
+    '}',
+    '.blogger-plus-rail-btn:hover { background: rgba(128, 128, 128, 0.18) !important; }',
     '#blogger-plus-status-btn {',
     '  display: inline-flex !important; align-items: center !important; gap: 8px !important;',
     '  background: #ffffff !important; color: #202124 !important;',
@@ -2373,6 +2390,57 @@
 
 
 
+
+  function ensureIconRail(condensed) {
+    if (!document.body) return;
+    var rail = document.getElementById('blogger-plus-icon-rail');
+    if (!condensed) {
+      if (rail) rail.style.setProperty('display', 'none', 'important');
+      return;
+    }
+    if (!rail) {
+      rail = document.createElement('nav');
+      rail.id = 'blogger-plus-icon-rail';
+      rail.setAttribute('aria-label', 'Blog sections');
+      document.body.appendChild(rail);
+    }
+    var sections = ['Posts', 'Stats', 'Comments', 'Earnings', 'Pages',
+      'Layout', 'Theme', 'Settings', 'Reading List'];
+    var signature = sections.join('|') + '|' + window.location.pathname;
+    if (rail.dataset.signature !== signature) {
+      rail.dataset.signature = signature;
+      rail.textContent = '';
+      sections.forEach(function (name) {
+        var label = findNavLabel(name);
+        var row = label && label.closest ? label.closest('span[role="menuitem"]') : null;
+        var link = row ? row.querySelector('a[href]') : null;
+        var icon = row ? row.querySelector('span.DPvwYc') : null;
+        var btn = document.createElement('a');
+        btn.className = 'blogger-plus-rail-btn';
+        btn.href = link ? link.href : '#';
+        btn.title = name;
+        btn.setAttribute('aria-label', name);
+        if (icon) btn.appendChild(icon.cloneNode(true));
+        else btn.textContent = name.charAt(0);
+        rail.appendChild(btn);
+      });
+      var publicBtn = document.createElement('a');
+      publicBtn.className = 'blogger-plus-rail-btn';
+      var blogIdMatch = window.location.pathname.match(/\/(\d{5,})(?:\/|$)/);
+      publicBtn.href = blogIdMatch
+        ? './blog/settings/' + blogIdMatch[1] + '?openSetting=readerAccess' : '#';
+      publicBtn.title = 'Public';
+      publicBtn.setAttribute('aria-label', 'Public');
+      var globe = document.createElement('span');
+      globe.className = 'DPvwYc f2Fyed';
+      globe.setAttribute('aria-hidden', 'true');
+      globe.textContent = '\ue894';
+      publicBtn.appendChild(globe);
+      rail.appendChild(publicBtn);
+    }
+    rail.style.setProperty('display', 'flex', 'important');
+  }
+
   function polishDrawer() {
     // New Post spacing: a little air below Blogs button, less
     // dead space below New Post.
@@ -2443,7 +2511,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.35';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.36';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2470,7 +2538,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.35: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.36: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
@@ -2557,6 +2625,7 @@
       var condensed = !labelRect || labelRect.width === 0 ||
         labelRect.left < 40;
       blogsBtn.classList.toggle('blogger-plus-condensed', !!condensed);
+      ensureIconRail(!!condensed);
     }
     movePublicMenuBelowReadingList();
     if (blogPickerBtn && blogPickerBtn.isConnected &&
