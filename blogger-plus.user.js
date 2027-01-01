@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.2
+// @version      1.9.3
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,13 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.3: native popup first. The found blog switcher element
+// itself is tagged with a class, and Chrome customizable select
+// styles its picker full display height, 640px wide, opaque and
+// readable in both modes, extending to the bottom of the page.
+// The custom big list with search and icons builds on top of
+// that when it can.
+//
 // v1.9.2: inspection-driven finder. Live inspection Jan 1 2027
 // showed exactly three listbox/combobox controls: Blog Selection
 // with 60 options, post status with 5, and Search. Accessible
@@ -231,6 +238,32 @@
     '  }',
     '  select[aria-label="Blog Selection"] option, [aria-label="navigational drawer"] select option {',
     '    padding: 14px 12px; font-size: 17px; line-height: 1.35; border-radius: 10px;',
+    '  }',
+    '  select.blogger-plus-blog-select, select.blogger-plus-blog-select::picker(select) { appearance: base-select; }',
+    '  select.blogger-plus-blog-select::picker(select) {',
+    '    position: fixed; inset: 8px auto 8px 8px; margin: 0;',
+    '    width: 640px; max-width: 94vw;',
+    '    height: calc(100dvh - 16px); max-height: calc(100dvh - 16px);',
+    '    padding: 8px; overflow-y: auto;',
+    '    background-color: #ffffff; color: #202124;',
+    '    border: 1px solid #dadce0; border-radius: 12px;',
+    '    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.28);',
+    '  }',
+    '  html.blogger-dark select.blogger-plus-blog-select::picker(select) {',
+    '    background-color: #1f1f1f; color: #e8e8e8; border-color: #333842;',
+    '  }',
+    '  select.blogger-plus-blog-select option {',
+    '    padding: 14px 12px; font-size: 17px; line-height: 1.35; border-radius: 10px;',
+    '    background-color: #ffffff; color: #202124;',
+    '  }',
+    '  html.blogger-dark select.blogger-plus-blog-select option {',
+    '    background-color: #1f1f1f; color: #e8e8e8;',
+    '  }',
+    '  select.blogger-plus-blog-select option:checked {',
+    '    background-color: #d3e3fd; font-weight: 600;',
+    '  }',
+    '  html.blogger-dark select.blogger-plus-blog-select option:checked {',
+    '    background-color: #3a3a3a;',
     '  }',
     '}',
     // If the custom list cannot build for some reason, the native
@@ -641,14 +674,21 @@
   // Try, in order, across document and open shadow roots: the
   // aria-label, a select in the navigational drawer, any select
   // whose options include New Blog..., and a drawer listbox.
+  function tagBlogControl(control) {
+    if (control && control.classList) {
+      try { control.classList.add('blogger-plus-blog-select'); } catch (e) {}
+    }
+    return control;
+  }
+
   function findBlogControl() {
     var byLabel = deepQuery('[aria-label="Blog Selection"]');
-    if (byLabel && getBlogOptions(byLabel).length) return byLabel;
+    if (byLabel && getBlogOptions(byLabel).length) return tagBlogControl(byLabel);
     var drawer = deepQuery('[aria-label="navigational drawer"]');
     if (drawer) {
       var drawerSelects = drawer.querySelectorAll('select');
       for (var d = 0; d < drawerSelects.length; d++) {
-        if (getBlogOptions(drawerSelects[d]).length) return drawerSelects[d];
+        if (getBlogOptions(drawerSelects[d]).length) return tagBlogControl(drawerSelects[d]);
       }
     }
     var selects = deepQueryAll('select');
@@ -657,7 +697,7 @@
     for (var i = 0; i < selects.length; i++) {
       var opts = getBlogOptions(selects[i]);
       for (var j = 0; j < opts.length; j++) {
-        if (opts[j].text.indexOf('New Blog') === 0) return selects[i];
+        if (opts[j].text.indexOf('New Blog') === 0) return tagBlogControl(selects[i]);
       }
       if (opts.length > bestSelectCount) {
         bestSelect = selects[i];
@@ -667,7 +707,7 @@
     // Inspection: Blog Selection has 60 options, post status has
     // 5, Search has none. Any select with at least 10 options is
     // the blog switcher, whatever its labels or option text are.
-    if (bestSelect && bestSelectCount >= 10) return bestSelect;
+    if (bestSelect && bestSelectCount >= 10) return tagBlogControl(bestSelect);
     var listboxes = deepQueryAll('[role="listbox"]');
     var bestListbox = null;
     var bestListboxCount = 0;
@@ -678,7 +718,7 @@
         bestListboxCount = lopts.length;
       }
     }
-    if (bestListbox && bestListboxCount >= 10) return bestListbox;
+    if (bestListbox && bestListboxCount >= 10) return tagBlogControl(bestListbox);
     lastPickerDiagnostic = 'label:' + (byLabel ? byLabel.tagName : 'none') +
       ' drawer:' + (drawer ? 'yes' : 'no') +
       ' selects:' + selects.length + '/' + bestSelectCount +
