@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.16
+// @version      1.9.17
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,17 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.17: Public move against exact drawer coding from
+// Joshua's structure dump Jan 1 2027. Nav labels are all
+// div.kurlme.DQGx6d[jsname=lOU1P], distinguished by text.
+// Each nav row is span[role=menuitem] in
+// div.pXeIKc.lZa6Sd[jsname=p5xRZb][role=menu], containing
+// div.clmEye > a.Un8wMb.zRRGMc > div.WsnWZd > icon + label.
+// Public original is a.PZtmhf.w42vwd in div[jsname=Vt8gnc].
+// Earlier code picked Posts, first label, and Public landed
+// inside the Posts row. Now Public moves as a cloned menuitem
+// row directly after the Reading List menuitem.
+//
 // v1.9.16: status menu picker opaque both modes, Public row
 // visibility repair. Screenshot Jan 1 2027: bell present,
 // Notices gone, Public missing entirely, status menu
@@ -1696,6 +1707,7 @@
       sourceText: 'Public',
       sourceSelector: 'span.L8lkGc',
       targetSelector: 'div.kurlme.DQGx6d[jsname="lOU1P"]',
+      targetText: 'Reading List',
       position: 'after'
     }
   ];
@@ -1728,7 +1740,7 @@
     for (var i = 0; i < labels.length; i++) {
       if ((labels[i].textContent || '').trim() === 'Public') publicLabel = labels[i];
     }
-    var readingLabel = document.querySelector('div.kurlme.DQGx6d[jsname="lOU1P"]');
+    var readingLabel = findNavLabel('Reading List');
     lines.push('Public ancestry:');
     ancestryOf(publicLabel).forEach(function (line, index) {
       lines.push('  ' + index + ' ' + line);
@@ -1742,7 +1754,7 @@
     ancestryOf(readingLabel).forEach(function (line, index) {
       lines.push('  ' + index + ' ' + line);
     });
-    var moved = document.querySelector('.blogger-plus-public-row');
+    var moved = document.querySelector('.blogger-plus-public-menuitem');
     lines.push('Moved Public row ancestry:');
     ancestryOf(moved).forEach(function (line, index) {
       lines.push('  ' + index + ' ' + line);
@@ -1887,45 +1899,32 @@
     }
   }
 
+  function findNavLabel(text) {
+    var labels = document.querySelectorAll('div.kurlme.DQGx6d[jsname="lOU1P"]');
+    for (var i = 0; i < labels.length; i++) {
+      if ((labels[i].textContent || '').trim() === text) return labels[i];
+    }
+    return null;
+  }
+
   function movePublicMenuBelowReadingList() {
-    var readingLabel = document.querySelector('div.kurlme.DQGx6d[jsname="lOU1P"]');
+    var readingLabel = findNavLabel('Reading List');
     if (!readingLabel) return;
-    function rowOf(el) {
-      var row = el.closest ? el.closest('a, button, [role="menuitem"], [role="link"], [role="button"]') : null;
-      return row || el.parentElement || el;
-    }
-    var readingRow = rowOf(readingLabel);
-    var existing = document.querySelector('.blogger-plus-public-row');
-    function forceOrder(row) {
-      try {
-        var readingOrder = parseInt(window.getComputedStyle(readingRow).order, 10);
-        if (isNaN(readingOrder)) readingOrder = 0;
-        row.style.setProperty('order', String(readingOrder + 1), 'important');
-        row.style.setProperty('position', 'relative', 'important');
-      } catch (e) {}
-    }
+    var readingRow = readingLabel.closest
+      ? readingLabel.closest('span[role="menuitem"]') : null;
+    if (!readingRow || !readingRow.parentElement) return;
+    var menu = readingRow.parentElement;
+
+    var existing = document.querySelector('.blogger-plus-public-menuitem');
     if (existing) {
-      existing.style.setProperty('display', 'flex', 'important');
-      existing.style.setProperty('visibility', 'visible', 'important');
-      existing.style.setProperty('opacity', '1', 'important');
-      existing.style.setProperty('height', 'auto', 'important');
-      forceOrder(existing);
-      var rect = existing.getBoundingClientRect();
-      if (!rect.height || rect.top < 0) {
-        // Row landed in a hidden container. Reinsert beside
-        // Reading List itself, inside its visible parent chain.
-        var host = readingRow.parentElement || readingLabel.parentElement;
-        if (host) host.insertBefore(existing, readingRow.nextSibling);
-      }
-      if (existing.parentElement === readingRow.parentElement) {
-        var pos = readingRow.compareDocumentPosition(existing);
-        if (pos & Node.DOCUMENT_POSITION_FOLLOWING) return;
-      }
-      if (readingRow.parentElement) {
-        readingRow.parentElement.insertBefore(existing, readingRow.nextSibling);
-      }
+      if (existing.parentElement === menu &&
+          existing.previousElementSibling === readingRow) return;
+      menu.insertBefore(existing, readingRow.nextSibling);
       return;
     }
+
+    // Collect Public spans from the original anchor, or reuse
+    // spans already moved into our earlier row.
     var publicLabel = null;
     var labels = document.querySelectorAll('span.L8lkGc');
     for (var i = 0; i < labels.length; i++) {
@@ -1935,7 +1934,6 @@
       }
     }
     if (!publicLabel) return;
-    // Collect the icon, label, and chevron spans.
     var spans = [];
     var parent = publicLabel.parentElement;
     if (parent) {
@@ -1943,22 +1941,44 @@
       for (var s = 0; s < siblings.length; s++) spans.push(siblings[s]);
     }
     if (!spans.length) spans = [publicLabel];
-    var originalRow = rowOf(publicLabel);
+    var originalAnchor = publicLabel.closest
+      ? publicLabel.closest('a.PZtmhf.w42vwd, a') : null;
+    var originalWrap = originalAnchor && originalAnchor.parentElement
+      ? originalAnchor.parentElement : null;
+
+    // Clone the Reading List menuitem structure so Public looks
+    // and behaves like a native nav row.
+    var item = document.createElement('span');
+    item.className = readingRow.className + ' blogger-plus-public-menuitem';
+    item.setAttribute('role', 'menuitem');
+    var inner = document.createElement('div');
+    inner.className = 'clmEye';
+    inner.setAttribute('jsname', 'zhTGFf');
     var blogIdMatch = window.location.pathname.match(/\/(\d{5,})(?:\/|$)/);
     var link = document.createElement('a');
-    link.className = 'blogger-plus-public-row';
+    link.className = 'Un8wMb zRRGMc blogger-plus-public-row';
+    link.setAttribute('jsname', 'rz2fud');
     link.href = blogIdMatch
       ? './blog/settings/' + blogIdMatch[1] + '?openSetting=readerAccess'
       : '#';
     link.setAttribute('aria-label', 'Public, reader access settings');
-    for (var m = 0; m < spans.length; m++) link.appendChild(spans[m]);
-    if (readingRow.parentElement) {
-      readingRow.parentElement.insertBefore(link, readingRow.nextSibling);
+    var rowInner = document.createElement('div');
+    rowInner.className = 'WsnWZd';
+    for (var m = 0; m < spans.length; m++) rowInner.appendChild(spans[m]);
+    link.appendChild(rowInner);
+    inner.appendChild(link);
+    item.appendChild(inner);
+    menu.insertBefore(item, readingRow.nextSibling);
+
+    // Remove the earlier misplaced row and hide the original
+    // Public container at the top of the drawer.
+    var oldRow = document.querySelector('a.blogger-plus-public-row:not(.Un8wMb)');
+    if (oldRow && oldRow !== link) oldRow.remove();
+    if (originalWrap && !originalWrap.contains(item)) {
+      originalWrap.style.setProperty('display', 'none', 'important');
     }
-    forceOrder(link);
-    // Hide whatever original container remains at the top.
-    if (originalRow && originalRow !== link && !originalRow.contains(link)) {
-      originalRow.style.setProperty('display', 'none', 'important');
+    if (originalAnchor && !originalAnchor.contains(item)) {
+      originalAnchor.style.setProperty('display', 'none', 'important');
     }
   }
 
@@ -2017,7 +2037,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.16';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.17';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2044,7 +2064,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.16: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.17: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
