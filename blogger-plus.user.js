@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.18
+// @version      1.9.19
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,12 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.19: Public menuitem height forced open. Structure dump
+// Jan 1 2027 proves Public is second menuitem in Reading List
+// menu div.pXeIKc.JmGqHc[jsname=OlB1Fc], display block, yet not
+// visible, so menu height clipping or row collapse. Menu and
+// row heights, visibility, and label size forced.
+//
 // v1.9.18: Public row survives Blogger drawer re-renders.
 // Public spans are cloned, original stays hidden in the page
 // as source, and the menuitem rebuilds whenever Blogger
@@ -397,6 +403,20 @@
     '#blogger-plus-blogs-btn .blogger-plus-blogs-chevron { flex: none !important; opacity: 0.6 !important; font-size: 12px !important; }',
     '#blogger-plus-blogs-btn .blogger-dark-blog-picker-icon, #blogger-plus-blogs-btn .blogger-dark-blog-picker-letter { width: 32px !important; height: 32px !important; border-radius: 8px !important; font-size: 15px !important; }',
     '#blogger-plus-blogs-btn .blogger-dark-blog-picker-icon img { width: 32px !important; height: 32px !important; }',
+    '.blogger-plus-public-menuitem {',
+    '  display: block !important; min-height: 48px !important;',
+    '  visibility: visible !important; opacity: 1 !important;',
+    '  height: auto !important; overflow: visible !important;',
+    '}',
+    '.blogger-plus-public-menuitem .clmEye, .blogger-plus-public-menuitem a, .blogger-plus-public-menuitem .WsnWZd {',
+    '  min-height: 48px !important; height: auto !important;',
+    '  visibility: visible !important; opacity: 1 !important;',
+    '  align-items: center !important;',
+    '}',
+    '.blogger-plus-public-menuitem span.L8lkGc {',
+    '  font-size: 14px !important; color: inherit !important;',
+    '  visibility: visible !important; opacity: 1 !important;',
+    '}',
     '.blogger-plus-public-row {',
     '  display: flex !important; align-items: center !important; gap: 12px !important;',
     '  padding: 10px 16px !important; cursor: pointer !important;',
@@ -1920,6 +1940,9 @@
     if (!readingRow || !readingRow.parentElement) return;
     var menu = readingRow.parentElement;
 
+    menu.style.setProperty('height', 'auto', 'important');
+    menu.style.setProperty('max-height', 'none', 'important');
+    menu.style.setProperty('overflow', 'visible', 'important');
     var existing = document.querySelector('.blogger-plus-public-menuitem');
     if (existing) {
       if (existing.parentElement === menu &&
@@ -2069,7 +2092,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.18';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.19';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2096,7 +2119,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.18: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.19: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
