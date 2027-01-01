@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.34
+// @version      1.9.35
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,10 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.35: footer separator dots hidden, gaps tightened,
+// Public icon and label size matched, New Post match by
+// containing text. Condensed mode confirmed Jan 1 2027.
+//
 // v1.9.34: Public aligned with nav rows, New Post spacing,
 // Terms Privacy Content Policy three aligned lines.
 // Joshua screenshot Jan 1 2027, Public visible, bell clean.
@@ -531,7 +535,8 @@
     '  font-size: 14px !important; font-weight: 400 !important;',
     '  border-radius: 0 24px 24px 0 !important;',
     '}',
-    '.blogger-plus-public-menuitem span.L8lkGc { font-size: 14px !important; font-weight: 400 !important; }',
+    '.blogger-plus-public-menuitem span.L8lkGc { font-size: 15px !important; font-weight: 400 !important; }',
+    '.blogger-plus-public-menuitem span.DPvwYc { font-size: 24px !important; }',
     '.blogger-plus-public-row:hover { background-color: rgba(128, 128, 128, 0.15) !important; }',
     '#blogger-plus-bell-btn {',
     '  position: fixed !important; right: 168px !important; top: 12px !important;',
@@ -2374,7 +2379,7 @@
     var buttons = document.querySelectorAll('button, a');
     for (var i = 0; i < buttons.length; i++) {
       var text = (buttons[i].textContent || '').replace(/\s+/g, ' ').trim();
-      if (text === 'NEW POST' || text === 'Create New Post' || text === '+ NEW POST') {
+      if (text.indexOf('NEW POST') !== -1 && text.length < 20) {
         var rect = buttons[i].getBoundingClientRect();
         if (rect.left < 0 || rect.width === 0) continue;
         buttons[i].style.setProperty('margin-top', '18px', 'important');
@@ -2399,7 +2404,9 @@
         parent.style.setProperty('display', 'flex', 'important');
         parent.style.setProperty('flex-direction', 'column', 'important');
         parent.style.setProperty('align-items', 'flex-start', 'important');
-        parent.style.setProperty('gap', '8px', 'important');
+        parent.style.setProperty('gap', '6px', 'important');
+        parent.style.setProperty('font-size', '0', 'important');
+        parent.style.setProperty('line-height', '1.4', 'important');
         parent.style.setProperty('padding-left', '40px', 'important');
       }
       footerLinks.forEach(function (link) {
@@ -2436,7 +2443,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.34';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.35';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2463,7 +2470,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.34: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.35: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
