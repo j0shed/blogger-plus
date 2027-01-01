@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.63
+// @version      1.9.64
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,9 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.64: help links panel inside menu, styling fixed.
+// Joshua Jan 1 2027.
+//
 // v1.9.63: Terms Privacy Content Policy in help menu.
 // Joshua Jan 1 2027.
 //
@@ -2642,7 +2645,7 @@
         if (document.getElementById('blogger-plus-help-links')) return;
         var panel = document.createElement('div');
         panel.id = 'blogger-plus-help-links';
-        panel.style.cssText = 'position:fixed;right:96px;top:64px;z-index:2147483647;background:#2e2e2e;color:#e8e8e8;border-radius:8px;padding:8px;box-shadow:0 4px 16px rgba(0,0,0,0.4);min-width:200px;';
+        panel.style.cssText = 'position:fixed;right:16px;top:180px;z-index:2147483647;background:#2e2e2e;color:#e8e8e8;border-radius:8px;padding:8px;box-shadow:0 4px 16px rgba(0,0,0,0.4);width:220px;';
         var items = [['Terms of Service','https://draft.blogger.com/go/terms'],['Privacy','https://draft.blogger.com/go/privacy'],['Content Policy','https://draft.blogger.com/go/contentpolicy']];
         items.forEach(function (item) {
           var a = document.createElement('a');
@@ -2781,7 +2784,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.63';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.64';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2808,7 +2811,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.63: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.64: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
