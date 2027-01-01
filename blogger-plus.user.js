@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.10
+// @version      1.9.11
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,11 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.11: Public menu moved directly below Reading List in
+// the drawer, Joshua Jan 1 2027. Elements identified from his
+// page: span.L8lkGc Public, div.kurlme.DQGx6d Reading List.
+// The whole clickable row moves, so the link still works.
+//
 // v1.9.10: also hide div.e2CuFe.fWxnwc.eU809d presentation
 // element from the native switcher, Joshua's page Jan 1 2027.
 //
@@ -1293,6 +1298,7 @@
     if (selected) currentBlogHost = hostForOption(selected, map);
     hideNativeBlogSwitcher(sel);
     hideNativeBlogName();
+    movePublicMenuBelowReadingList();
     renderBlogsButton();
     var signature = options.length + '|' + (selected ? selected.value : '') +
       '|' + (selected ? selected.text : '');
@@ -1586,6 +1592,35 @@
       'Open blog list, current blog ' + (currentBlogName || 'unknown'));
   }
 
+  function movePublicMenuBelowReadingList() {
+    var publicLabel = null;
+    var labels = document.querySelectorAll('span.L8lkGc');
+    for (var i = 0; i < labels.length; i++) {
+      if ((labels[i].textContent || '').trim() === 'Public') {
+        publicLabel = labels[i];
+        break;
+      }
+    }
+    var readingLabel = document.querySelector('div.kurlme.DQGx6d[jsname="lOU1P"]');
+    if (!publicLabel || !readingLabel) return;
+    function rowOf(el) {
+      var row = el.closest ? el.closest('a, button, [role="menuitem"], [role="link"], [role="button"]') : null;
+      return row || el.parentElement || el;
+    }
+    var publicRow = rowOf(publicLabel);
+    var readingRow = rowOf(readingLabel);
+    if (!publicRow || !readingRow || publicRow === readingRow) return;
+    // Already directly after Reading List, or anywhere after it
+    // in the same parent, leave it alone to avoid mutation loops.
+    if (publicRow.parentElement === readingRow.parentElement) {
+      var pos = readingRow.compareDocumentPosition(publicRow);
+      if (pos & Node.DOCUMENT_POSITION_FOLLOWING) return;
+    }
+    if (readingRow.parentElement) {
+      readingRow.parentElement.insertBefore(publicRow, readingRow.nextSibling);
+    }
+  }
+
   function hideNativeBlogName() {
     var presentation = document.querySelectorAll('div.e2CuFe.fWxnwc.eU809d[role="presentation"]');
     for (var p = 0; p < presentation.length; p++) {
@@ -1641,7 +1676,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.10';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.11';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       buildBlogPicker();
@@ -1664,7 +1699,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.10: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.11: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
@@ -1743,6 +1778,7 @@
         blogPickerPanel && blogPickerPanel.isConnected) {
       hideNativeBlogSwitcher();
       hideNativeBlogName();
+      movePublicMenuBelowReadingList();
     }
     if (!blogPickerBtn || !blogPickerBtn.isConnected ||
         !blogPickerPanel || !blogPickerPanel.isConnected) {
