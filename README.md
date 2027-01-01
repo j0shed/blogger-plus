@@ -17,7 +17,7 @@ Either way it updates itself. Installs from this repository update from this rep
 ## What it does
 
 - Dark mode for the posts list, left nav, header, dialogs, menus, Settings, Theme, and Stats
-- A big blog list in light and dark mode: 640px wide, full display height, search box, blog count, Close blog list button
+- A big blog list in light and dark mode: 420px wide, full display height, search box, blog count, Close blog list button
 - Favicon next to every blog, with the blog hostname under its name, and a check mark on the current blog
 - Keyboard support in the blog list: type to search, arrow keys to move, Enter to open the highlighted blog, Escape to close
 - Post editor title field and HTML view in dark mode
