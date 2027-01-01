@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.30
+// @version      1.9.31
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,9 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.31: condensed metrics in structure dump, label rects,
+// drawer widths, hamburger attributes. No guessing.
+//
 // v1.9.30: nav label finder picks visible label, duplicate
 // hidden labels kept Blogs button condensed Jan 1 2027.
 //
@@ -1901,6 +1904,28 @@
         }
       }
     }
+    var menuBtnDump = document.querySelector('button[aria-label="Main menu"]');
+    lines.push('Hamburger: ' + (menuBtnDump
+      ? 'expanded=' + menuBtnDump.getAttribute('aria-expanded') +
+        ' pressed=' + menuBtnDump.getAttribute('aria-pressed') +
+        ' class=' + menuBtnDump.className
+      : 'none'));
+    var allLabels = document.querySelectorAll('div.kurlme.DQGx6d[jsname="lOU1P"]');
+    for (var dl = 0; dl < allLabels.length; dl++) {
+      var lr = allLabels[dl].getBoundingClientRect();
+      lines.push('Nav label: ' + (allLabels[dl].textContent || '').trim() +
+        ' left=' + Math.round(lr.left) + ' width=' + Math.round(lr.width) +
+        ' top=' + Math.round(lr.top));
+    }
+    var drawers = document.querySelectorAll('gm-raised-drawer, [aria-label="navigational drawer"]');
+    for (var dd = 0; dd < drawers.length; dd++) {
+      var dr = drawers[dd].getBoundingClientRect();
+      lines.push('Drawer: ' + drawers[dd].tagName.toLowerCase() +
+        ' left=' + Math.round(dr.left) + ' width=' + Math.round(dr.width) +
+        ' class=' + drawers[dd].className);
+    }
+    lines.push('Blogs button condensed class: ' +
+      (blogsBtn ? blogsBtn.classList.contains('blogger-plus-condensed') : 'no button'));
     lines.push('Notices ancestry:');
     ancestryOf(notices ? notices.section : null).forEach(function (line, index) {
       lines.push('  ' + index + ' ' + line);
@@ -2344,7 +2369,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.30';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.31';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2371,7 +2396,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.30: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.31: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
