@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.12
+// @version      1.9.13
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,11 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.13: Public row visual order forced after Reading List.
+// DOM order alone did not move it on Joshua's page, so the
+// drawer uses flex ordering. The move also runs every watchdog
+// tick, not only when the picker is built.
+//
 // v1.9.12: Public move rebuilt. v1.9.11 row move did not take
 // on Joshua's page, so the three Public spans themselves move
 // into a new native-styled row below Reading List, linked to
@@ -1613,7 +1618,16 @@
     }
     var readingRow = rowOf(readingLabel);
     var existing = document.querySelector('.blogger-plus-public-row');
+    function forceOrder(row) {
+      try {
+        var readingOrder = parseInt(window.getComputedStyle(readingRow).order, 10);
+        if (isNaN(readingOrder)) readingOrder = 0;
+        row.style.setProperty('order', String(readingOrder + 1), 'important');
+        row.style.setProperty('position', 'relative', 'important');
+      } catch (e) {}
+    }
     if (existing) {
+      forceOrder(existing);
       if (existing.parentElement === readingRow.parentElement) {
         var pos = readingRow.compareDocumentPosition(existing);
         if (pos & Node.DOCUMENT_POSITION_FOLLOWING) return;
@@ -1652,6 +1666,7 @@
     if (readingRow.parentElement) {
       readingRow.parentElement.insertBefore(link, readingRow.nextSibling);
     }
+    forceOrder(link);
     // Hide whatever original container remains at the top.
     if (originalRow && originalRow !== link && !originalRow.contains(link)) {
       originalRow.style.setProperty('display', 'none', 'important');
@@ -1713,7 +1728,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.12';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.13';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       buildBlogPicker();
@@ -1736,7 +1751,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.12: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.13: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
@@ -1811,6 +1826,7 @@
   window.setInterval(function () {
     if (!document.body) return;
     ensureBlogsButton();
+    movePublicMenuBelowReadingList();
     if (blogPickerBtn && blogPickerBtn.isConnected &&
         blogPickerPanel && blogPickerPanel.isConnected) {
       hideNativeBlogSwitcher();
