@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.1
+// @version      1.9.2
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,17 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.2: inspection-driven finder. Live inspection Jan 1 2027
+// showed exactly three listbox/combobox controls: Blog Selection
+// with 60 options, post status with 5, and Search. Accessible
+// names may not come from aria-label, and option text in the DOM
+// may not match the clean accessibility text, so the finder now
+// also takes any select or listbox with at least 10 options, the
+// one with the most options wins. Inspection also showed View
+// blog href is a draft.blogger.com redirect, not the blog URL,
+// so favicon learning now follows that redirect and never learns
+// draft.blogger.com as a blog host.
+//
 // v1.9.1: proper picker fix. Blogger's blog switcher was not
 // found by document selectors on the live page, so the native
 // small popup stayed and dark mode made its background
@@ -641,19 +652,37 @@
       }
     }
     var selects = deepQueryAll('select');
+    var bestSelect = null;
+    var bestSelectCount = 0;
     for (var i = 0; i < selects.length; i++) {
       var opts = getBlogOptions(selects[i]);
       for (var j = 0; j < opts.length; j++) {
-        if (opts[j].text === 'New Blog...') return selects[i];
+        if (opts[j].text.indexOf('New Blog') === 0) return selects[i];
+      }
+      if (opts.length > bestSelectCount) {
+        bestSelect = selects[i];
+        bestSelectCount = opts.length;
       }
     }
-    if (drawer) {
-      var listbox = drawer.querySelector('[role="listbox"]');
-      if (listbox && getBlogOptions(listbox).length) return listbox;
+    // Inspection: Blog Selection has 60 options, post status has
+    // 5, Search has none. Any select with at least 10 options is
+    // the blog switcher, whatever its labels or option text are.
+    if (bestSelect && bestSelectCount >= 10) return bestSelect;
+    var listboxes = deepQueryAll('[role="listbox"]');
+    var bestListbox = null;
+    var bestListboxCount = 0;
+    for (var k = 0; k < listboxes.length; k++) {
+      var lopts = getBlogOptions(listboxes[k]);
+      if (lopts.length > bestListboxCount) {
+        bestListbox = listboxes[k];
+        bestListboxCount = lopts.length;
+      }
     }
+    if (bestListbox && bestListboxCount >= 10) return bestListbox;
     lastPickerDiagnostic = 'label:' + (byLabel ? byLabel.tagName : 'none') +
       ' drawer:' + (drawer ? 'yes' : 'no') +
-      ' selects:' + selects.length +
+      ' selects:' + selects.length + '/' + bestSelectCount +
+      ' listboxes:' + listboxes.length + '/' + bestListboxCount +
       ' roots:' + collectRoots().length;
     return byLabel || null;
   }
@@ -704,7 +733,38 @@
       }
     }
     var host = hostnameFromUrl(viewUrl);
-    if (!host) return map;
+    // Inspection: View blog href is a draft.blogger.com redirect
+    // (./blog/redirect.g?blogID=...), not the blog URL. Never
+    // learn draft.blogger.com as a blog host. Follow the redirect
+    // once, learn the real host, then rebuild so the icon appears.
+    if (!host || host === 'draft.blogger.com') {
+      if (viewUrl && !learnCurrentBlog.redirectTried) {
+        learnCurrentBlog.redirectTried = true;
+        try {
+          fetch(viewUrl, { credentials: 'include', redirect: 'follow' })
+            .then(function (response) {
+              var finalHost = hostnameFromUrl(response.url || '');
+              if (finalHost && finalHost !== 'draft.blogger.com') {
+                var m = loadBlogMap();
+                var entry2 = { name: selected.text, host: finalHost, url: response.url };
+                if (selected.value) m[selected.value] = entry2;
+                m['name:' + selected.text] = entry2;
+                var idm = window.location.pathname.match(/\/blog\/[^/]+\/(\d+)/);
+                if (idm) m[idm[1]] = entry2;
+                saveBlogMap(m);
+                if (blogPickerBtn) blogPickerBtn.dataset.signature = '';
+                buildBlogPicker();
+              }
+            })
+            .catch(function () {
+              // Redirect could not be followed. Letter tile stays.
+            });
+        } catch (e) {
+          // Fetch unavailable. Letter tile stays.
+        }
+      }
+      return map;
+    }
     var entry = { name: selected.text, host: host, url: viewUrl };
     var changed = false;
     if (selected.value && JSON.stringify(map[selected.value]) !== JSON.stringify(entry)) {
@@ -1000,7 +1060,12 @@
     } else {
       var docDrawer = document.querySelector('[aria-label="navigational drawer"]');
       if (docDrawer) {
-        docDrawer.insertBefore(blogPickerBtn, docDrawer.firstChild);
+        var newPostBtn = docDrawer.querySelector('button[aria-label="Create New Post"]');
+        if (newPostBtn && newPostBtn.parentNode) {
+          newPostBtn.parentNode.insertBefore(blogPickerBtn, newPostBtn);
+        } else {
+          docDrawer.insertBefore(blogPickerBtn, docDrawer.firstChild);
+        }
       } else if (document.body) {
         blogPickerBtn.style.setProperty('position', 'fixed', 'important');
         blogPickerBtn.style.setProperty('left', '16px', 'important');
