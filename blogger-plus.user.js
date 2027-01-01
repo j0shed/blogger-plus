@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.15
+// @version      1.9.16
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,12 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.16: status menu picker opaque both modes, Public row
+// visibility repair. Screenshot Jan 1 2027: bell present,
+// Notices gone, Public missing entirely, status menu
+// transparent. Public row now checks its rendered height and
+// reinserts beside Reading List if hidden.
+//
 // v1.9.15: Notices moved to a proper notifications bell at
 // top right, Joshua Jan 1 2027. Bell button with count badge,
 // dropdown panel holding the notification content, original
@@ -314,7 +320,7 @@
     '  select[aria-label="Blog Selection"] option, [aria-label="navigational drawer"] select option {',
     '    padding: 14px 12px; font-size: 17px; line-height: 1.35; border-radius: 10px;',
     '  }',
-    '  select.blogger-plus-blog-select, select.blogger-plus-blog-select::picker(select) { appearance: base-select; }',
+    '  select, select::picker(select) { appearance: base-select; }',
     '  select.blogger-plus-blog-select::picker(select) {',
     '    position: fixed; inset: 8px auto 8px 8px; margin: 0;',
     '    width: 640px; max-width: 94vw;',
@@ -334,6 +340,16 @@
     '  html.blogger-dark select.blogger-plus-blog-select option {',
     '    background-color: #1f1f1f; color: #e8e8e8;',
     '  }',
+    '  select::picker(select) {',
+    '    background-color: #ffffff; color: #202124;',
+    '    border: 1px solid #dadce0; border-radius: 8px;',
+    '    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.28); padding: 6px;',
+    '  }',
+    '  html.blogger-dark select::picker(select) {',
+    '    background-color: #242424; color: #e8e8e8; border-color: #333842;',
+    '  }',
+    '  select option { background-color: #ffffff; color: #202124; padding: 10px 12px; }',
+    '  html.blogger-dark select option { background-color: #242424; color: #e8e8e8; }',
     '  select.blogger-plus-blog-select option:checked {',
     '    background-color: #d3e3fd; font-weight: 600;',
     '  }',
@@ -1889,7 +1905,18 @@
       } catch (e) {}
     }
     if (existing) {
+      existing.style.setProperty('display', 'flex', 'important');
+      existing.style.setProperty('visibility', 'visible', 'important');
+      existing.style.setProperty('opacity', '1', 'important');
+      existing.style.setProperty('height', 'auto', 'important');
       forceOrder(existing);
+      var rect = existing.getBoundingClientRect();
+      if (!rect.height || rect.top < 0) {
+        // Row landed in a hidden container. Reinsert beside
+        // Reading List itself, inside its visible parent chain.
+        var host = readingRow.parentElement || readingLabel.parentElement;
+        if (host) host.insertBefore(existing, readingRow.nextSibling);
+      }
       if (existing.parentElement === readingRow.parentElement) {
         var pos = readingRow.compareDocumentPosition(existing);
         if (pos & Node.DOCUMENT_POSITION_FOLLOWING) return;
@@ -1990,7 +2017,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.15';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.16';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2017,7 +2044,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.15: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.16: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
