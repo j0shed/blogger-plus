@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.88
+// @version      1.9.89
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,9 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.89: B+ logo fixed no jump.
+// Joshua Jan 1 2027.
+//
 // v1.9.88: alert red triangle exclamation.
 // Joshua Jan 1 2027.
 //
@@ -727,6 +730,7 @@
     '}',
     'span[role="menuitem"] a.Un8wMb { padding-left: 8px !important; }',
     'a.NUK5Wd, .gb_v.gb_Ne { display: none !important; }',
+    '#blogger-plus-logo { position: fixed !important; left: 56px !important; top: 20px !important; z-index: 2147483000 !important; }',
     '.blogger-plus-blog-alert { background: #d93025 !important; color: #fff !important; clip-path: polygon(50% 0, 100% 100%, 0 100%); border-radius: 0 !important; width: 26px !important; height: 24px !important; line-height: 30px !important; font-size: 14px !important; font-weight: 700 !important; text-align: center !important; }',
     'html.blogger-dark { background: #1f1f1f !important; } header a.gb_ye, header .gb_hd { display: none !important; }',
     'div[jsname="UOx8F"][role="button"] { margin-left: -8px !important; margin-top: 0 !important; margin-bottom: 0 !important; gap: 12px !important; } a.FKF6mc { margin-left: -24px !important; } header div.gb_od[role="button"] { margin-left: -8px !important; }',
@@ -2878,7 +2882,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.88';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.89';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2905,7 +2909,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.88: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.89: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
