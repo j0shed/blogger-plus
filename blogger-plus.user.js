@@ -1,0 +1,1126 @@
+// ==UserScript==
+// @name         Blogger Plus
+// @namespace    https://syko.org/
+// @version      1.8.1
+// @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
+// @author       Joshua Shear, Shear LLC
+// @homepageURL  https://github.com/j0shed/blogger-plus
+// @supportURL   https://github.com/j0shed/blogger-plus/issues
+// @updateURL    https://raw.githubusercontent.com/j0shed/blogger-plus/main/blogger-plus.user.js
+// @downloadURL  https://raw.githubusercontent.com/j0shed/blogger-plus/main/blogger-plus.user.js
+// @match        https://draft.blogger.com/*
+// @run-at       document-start
+// @grant        none
+// @license      MIT
+// ==/UserScript==
+//
+// Blogger has no built-in dark mode for its admin. This script adds one.
+// The CSS uses broad, stable hooks (roles, aria-labels, element types)
+// instead of Blogger class names that Google can rename at any time.
+//
+// Version history, short form. Full notes are in the repository README.
+// v1.1: clear every element background, not only divs, so post rows
+// and stats cards go dark. Toggle uses SVG icons.
+// v1.2: a JS pass reads each element's computed colour and only
+// lightens text that is actually dark grey or black, leaving orange
+// Draft labels, blue links and teal accents alone. Header hamburger
+// is forced light and visible.
+// v1.7: the Blog Selection control is a native HTML select. Its
+// popup is the browser's own, outside the page DOM, with no open
+// marker, so it cannot be sized or styled from the page. v1.7
+// replaced it with a custom dropdown built from its own options.
+// The native select stays in the DOM, hidden, and picking a blog
+// sets its value and dispatches a change event. Dialogs, including
+// the Publish post dialog, get a solid opaque background.
+// v1.8: the big blog list works in light and dark mode both. It is
+// 520px wide, full display height, with search, a blog count, a
+// Close blog list button, favicons, the blog hostname under each
+// name, a check mark on the current blog, and keyboard support:
+// type to search, arrow keys to move, Enter to open the highlighted
+// blog, Escape to close. Blogger does not expose any other blog's
+// public URL or favicon in the admin page, only the current blog's
+// View blog link, so the script learns: on every admin page it
+// records the current blog's name, option value and View blog
+// address in localStorage, and from then on that blog shows its
+// real favicon, loaded from the blog's own /favicon.ico, with
+// Google's favicon service as a fallback. Blogs not visited yet
+// show a coloured letter tile instead of a broken image. Visit a
+// blog once and its favicon is learned for good. If Blogger ignores
+// the synthetic change event when a blog is picked, the script
+// falls back after a short wait to opening that blog's posts page
+// directly, using the numeric blog ID from the option.
+// v1.8.1: public release as Blogger Plus. Auto-update address
+// added, so script
+// managers can update the script from the repository. Installs
+// from Greasy Fork update from Greasy Fork, which replaces the
+// update address in the copy it serves.
+//
+// Credits: original code, no third-party code copied. Favicons are
+// loaded from each blog's own site, with Google's favicon service
+// (google.com/s2/favicons) as a fallback when a blog has no
+// /favicon.ico of its own.
+//
+// What it covers:
+// - Posts list, left nav, header, dialogs, menus, Settings, Theme, Stats
+// - Big blog list with favicons and search, in light and dark mode
+// - Post editor title field and HTML view
+// - Compose view body, which lives in its own iframe (injected separately)
+// What it does not cover:
+// - The Google apps panel, which lives in a Google-owned cross-origin
+//   iframe. A userscript cannot style inside that iframe.
+// - Post content colours inside the editor are left mostly alone, so a
+//   red heading with white text in a draft still looks red with white
+//   text while you edit it.
+//
+// Toggle: click the round moon/sun button at bottom right to switch
+// between dark and light. Right-click it to go back to Auto, which
+// follows your device setting. The choice is saved in localStorage
+// under the key "blogger-dark-mode". Learned blog addresses are
+// saved under "blogger-dark-blog-map".
+
+(function () {
+  'use strict';
+
+  var KEY = 'blogger-dark-mode';
+  var BLOG_MAP_KEY = 'blogger-dark-blog-map';
+  var root = document.documentElement;
+
+  var SUN_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.9" y1="4.9" x2="7" y2="7"/><line x1="17" y1="17" x2="19.1" y2="19.1"/><line x1="4.9" y1="19.1" x2="7" y2="17"/><line x1="17" y1="7" x2="19.1" y2="4.9"/></svg>';
+  var MOON_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" stroke="none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+
+  var MAIN_CSS = [
+    ':root.blogger-dark { color-scheme: dark; }',
+    'html.blogger-dark { background: #141414 !important; }',
+    'html.blogger-dark body { background: #141414 !important; color: #e8e8e8 !important; }',
+    'html.blogger-dark body, html.blogger-dark main, html.blogger-dark header,',
+    'html.blogger-dark nav, html.blogger-dark aside, html.blogger-dark section,',
+    'html.blogger-dark footer { background-color: #171717 !important; }',
+    // Clear every element background, then re-apply dark surfaces below.
+    // Those surface rules are more specific than this universal rule.
+    'html.blogger-dark body *:not(img):not(video):not(svg):not(canvas):not(iframe) { background-color: transparent !important; background-image: none !important; }',
+    'html.blogger-dark body *::before, html.blogger-dark body *::after { background-color: transparent !important; background-image: none !important; }',
+    // Cards, rows, panels and dialogs: dark surface, light text.
+    'html.blogger-dark [role="dialog"], html.blogger-dark [role="menu"],',
+    'html.blogger-dark [role="listbox"] { background-color: #1f1f1f !important; color: #e8e8e8 !important; border-color: #333842 !important; }',
+    // v1.7: Publish post and other dialogs must be opaque. The
+    // universal transparent rule cleared the white background on the
+    // dialog container, which is often a plain div, so give dialogs,
+    // alertdialogs and their children a solid surface too.
+    'html.blogger-dark [role="alertdialog"] { background-color: #1f1f1f !important; color: #e8e8e8 !important; border-color: #333842 !important; }',
+    'html.blogger-dark [role="dialog"]:not([aria-label="navigational drawer"]) *:not(img):not(video):not(svg):not(canvas):not(iframe),',
+    'html.blogger-dark [role="alertdialog"] *:not(img):not(video):not(svg):not(canvas):not(iframe) { background-color: #1f1f1f !important; }',
+    'html.blogger-dark * { border-color: #333842 !important; }',
+    'html.blogger-dark *, html.blogger-dark *::before, html.blogger-dark *::after { box-shadow: none !important; }',
+    // Header: Main menu button must be a plain hamburger, not a logo.
+    // The Blogger logo link next to it keeps its own image.
+    'html.blogger-dark button[aria-label="Main menu"] { background-color: transparent !important; background-image: none !important; width: 40px !important; height: 40px !important; min-width: 40px !important; flex: none !important; margin-right: 8px !important; }',
+    'html.blogger-dark button[aria-label="Main menu"] img { display: none !important; }',
+    'html.blogger-dark button[aria-label="Main menu"] svg { width: 24px !important; height: 24px !important; fill: #e8e8e8 !important; }',
+    'html.blogger-dark button[aria-label="Main menu"] svg * { fill: #e8e8e8 !important; stroke: #e8e8e8 !important; }',
+    'html.blogger-dark a[href="/?hl=en&tab=jj&authuser=0"] { background-color: transparent !important; flex: none !important; }',
+    'html.blogger-dark a[href="/?hl=en&tab=jj&authuser=0"] img { width: 32px !important; height: 32px !important; display: block !important; }',
+    // Text first, then links, so links stay visibly blue. Div text is
+    // deliberately NOT in this list: the JS pass in v1.2 handles divs
+    // and only lightens dark text, so orange Draft and teal accents
+    // survive. See fixDarkText below.
+    'html.blogger-dark span, html.blogger-dark p, html.blogger-dark h1,',
+    'html.blogger-dark h2, html.blogger-dark h3, html.blogger-dark h4,',
+    'html.blogger-dark h5, html.blogger-dark h6, html.blogger-dark li,',
+    'html.blogger-dark label, html.blogger-dark button, html.blogger-dark input,',
+    'html.blogger-dark textarea, html.blogger-dark select,',
+    'html.blogger-dark article, html.blogger-dark td, html.blogger-dark th,',
+    'html.blogger-dark caption { color: #e8e8e8 !important; }',
+    'html.blogger-dark a { color: #8ab4f8 !important; }',
+    'html.blogger-dark a:hover { color: #aecbfa !important; }',
+    // Form fields and buttons.
+    'html.blogger-dark input, html.blogger-dark textarea, html.blogger-dark select,',
+    'html.blogger-dark [role="combobox"], html.blogger-dark [role="textbox"] {',
+    '  background-color: #242424 !important; color: #e8e8e8 !important;',
+    '  caret-color: #e8e8e8 !important;',
+    '}',
+    'html.blogger-dark input::placeholder, html.blogger-dark textarea::placeholder { color: #9a9a9a !important; }',
+    'html.blogger-dark button { background-color: #262626 !important; }',
+    'html.blogger-dark button:hover { background-color: #333333 !important; }',
+    'html.blogger-dark button[aria-label="Main menu"] { background-color: transparent !important; }',
+    'html.blogger-dark button[aria-label="Main menu"]:hover { background-color: #333333 !important; }',
+    'html.blogger-dark ::selection { background: #f57c00 !important; color: #ffffff !important; }',
+    // Icons are font glyphs or SVG that follow currentColor in most of
+    // the admin. Lighten them with the text, but leave photos alone.
+    'html.blogger-dark svg { fill: #e8e8e8 !important; }',
+    'html.blogger-dark svg text { fill: #cccccc !important; }',
+    'html.blogger-dark img, html.blogger-dark video { filter: none !important; }',
+    'html.blogger-dark img[alt="Post image thumbnail"] { border: 1px solid #333842 !important; }',
+    // HTML view in the post editor: dark code surface. Token colours
+    // inside it are left alone so syntax highlighting still works.
+    'html.blogger-dark [aria-label="HTML view"] { background-color: #1e1e1e !important; color: #e8e8e8 !important; }',
+    // Post title field.
+    'html.blogger-dark [aria-label="Title"] { background-color: #242424 !important; color: #e8e8e8 !important; }',
+    // Scrollbars.
+    'html.blogger-dark { scrollbar-color: #444444 #1a1a1a !important; }',
+    // The toggle button itself. It must stay visible and usable.
+    '#blogger-dark-toggle {',
+    '  position: fixed !important; right: 16px !important; bottom: 16px !important;',
+    '  width: 44px !important; height: 44px !important; border-radius: 50% !important;',
+    '  background: #262626 !important; color: #ffffff !important;',
+    '  border: 1px solid #555555 !important; font-size: 20px !important;',
+    '  line-height: 1 !important; cursor: pointer !important;',
+    '  z-index: 2147483647 !important; padding: 0 !important;',
+    '  display: flex !important; align-items: center !important; justify-content: center !important;',
+    '  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5) !important;',
+    '}',
+    '#blogger-dark-toggle:hover { background: #333333 !important; }',
+    '#blogger-dark-toggle svg { width: 22px !important; height: 22px !important; flex: none !important; }',
+    '#blogger-dark-toggle svg circle, #blogger-dark-toggle svg path { fill: currentColor !important; }',
+    // v1.8: big blog list, light mode first, dark overrides after.
+    // The button sits in the drawer where the native select was,
+    // with the current blog favicon and name. The panel is hidden
+    // when closed, and open it is fixed at the left edge, full
+    // display height, 520px wide, with search at the top and its
+    // own scroll. Labels say exactly what happens: Close blog list,
+    // Search blogs.
+    // If the custom list cannot build for some reason, the native
+    // select must still be readable in both modes, never dark text
+    // on a dark background.
+    '[aria-label="navigational drawer"] select { background-color: #ffffff !important; color: #202124 !important; }',
+    'html.blogger-dark [aria-label="navigational drawer"] select { background-color: #242424 !important; color: #e8e8e8 !important; }',
+    '#blogger-dark-blog-picker-btn {',
+    '  width: 100% !important; box-sizing: border-box !important; text-align: left !important;',
+    '  display: flex !important; align-items: center !important; gap: 10px !important;',
+    '  background-color: #ffffff !important; color: #202124 !important;',
+    '  padding: 10px 12px !important; border: 1px solid #dadce0 !important; border-radius: 8px !important;',
+    '  cursor: pointer !important; font-size: 15px !important;',
+    '}',
+    '#blogger-dark-blog-picker-btn:hover { background-color: #f1f3f4 !important; }',
+    'html.blogger-dark #blogger-dark-blog-picker-btn { background-color: #242424 !important; color: #e8e8e8 !important; border-color: #333842 !important; }',
+    'html.blogger-dark #blogger-dark-blog-picker-btn:hover { background-color: #2e2e2e !important; }',
+    '#blogger-dark-blog-picker-btn .blogger-dark-blog-picker-name { flex: 1 1 auto !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }',
+    '#blogger-dark-blog-picker-btn .blogger-dark-blog-picker-chevron { flex: none !important; opacity: 0.7 !important; }',
+    '#blogger-dark-blog-picker-panel {',
+    '  position: fixed !important; top: 0 !important; left: 0 !important; bottom: 0 !important;',
+    '  height: 100dvh !important; max-height: 100dvh !important;',
+    '  width: 520px !important; max-width: 94vw !important;',
+    '  display: none; flex-direction: column !important;',
+    '  background-color: #ffffff !important; color: #202124 !important;',
+    '  border-right: 1px solid #dadce0 !important; padding: 0 !important;',
+    '  overflow: hidden !important;',
+    '  z-index: 2147483646 !important;',
+    '  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.28) !important;',
+    '  font-family: Roboto, Arial, sans-serif !important;',
+    '}',
+    'html.blogger-dark #blogger-dark-blog-picker-panel { background-color: #1f1f1f !important; color: #e8e8e8 !important; border-right-color: #333842 !important; box-shadow: 4px 0 24px rgba(0, 0, 0, 0.6) !important; }',
+    '#blogger-dark-blog-picker-header {',
+    '  display: flex !important; align-items: center !important; gap: 12px !important;',
+    '  padding: 16px 16px 8px !important; flex: none !important;',
+    '}',
+    '#blogger-dark-blog-picker-title { flex: 1 1 auto !important; font-size: 20px !important; font-weight: 500 !important; }',
+    '#blogger-dark-blog-picker-count { font-size: 13px !important; color: #5f6368 !important; font-weight: 400 !important; }',
+    'html.blogger-dark #blogger-dark-blog-picker-count { color: #9a9a9a !important; }',
+    '#blogger-dark-blog-picker-close {',
+    '  flex: none !important; cursor: pointer !important; font-size: 14px !important;',
+    '  background-color: #f1f3f4 !important; color: #202124 !important;',
+    '  border: 1px solid #dadce0 !important; border-radius: 8px !important; padding: 8px 14px !important;',
+    '}',
+    '#blogger-dark-blog-picker-close:hover { background-color: #e8eaed !important; }',
+    'html.blogger-dark #blogger-dark-blog-picker-close { background-color: #2a2a2a !important; color: #e8e8e8 !important; border-color: #333842 !important; }',
+    'html.blogger-dark #blogger-dark-blog-picker-close:hover { background-color: #333333 !important; }',
+    '#blogger-dark-blog-picker-search {',
+    '  flex: none !important; margin: 8px 16px 12px !important; box-sizing: border-box !important;',
+    '  font-size: 16px !important; padding: 12px 14px !important;',
+    '  background-color: #ffffff !important; color: #202124 !important;',
+    '  border: 1px solid #dadce0 !important; border-radius: 8px !important; outline: none !important;',
+    '}',
+    '#blogger-dark-blog-picker-search:focus { border-color: #1a73e8 !important; box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.25) !important; }',
+    'html.blogger-dark #blogger-dark-blog-picker-search { background-color: #242424 !important; color: #e8e8e8 !important; border-color: #333842 !important; }',
+    '#blogger-dark-blog-picker-list { flex: 1 1 auto !important; overflow-y: auto !important; overflow-x: hidden !important; padding: 0 8px 16px !important; }',
+    '#blogger-dark-blog-picker-panel .blogger-dark-blog-picker-heading {',
+    '  color: #5f6368 !important; padding: 16px 12px 6px !important;',
+    '  font-size: 12px !important; font-weight: 500 !important; letter-spacing: 0.08em !important; text-transform: uppercase !important;',
+    '}',
+    'html.blogger-dark #blogger-dark-blog-picker-panel .blogger-dark-blog-picker-heading { color: #9a9a9a !important; }',
+    '#blogger-dark-blog-picker-panel .blogger-dark-blog-picker-option {',
+    '  display: flex !important; align-items: center !important; gap: 14px !important;',
+    '  padding: 10px 12px !important; cursor: pointer !important; border-radius: 10px !important;',
+    '  color: #202124 !important;',
+    '}',
+    '#blogger-dark-blog-picker-panel .blogger-dark-blog-picker-option:hover { background-color: #f1f3f4 !important; }',
+    '#blogger-dark-blog-picker-panel .blogger-dark-blog-picker-option.blogger-dark-blog-picker-active { background-color: #e8f0fe !important; outline: 2px solid #1a73e8 !important; outline-offset: -2px !important; }',
+    '#blogger-dark-blog-picker-panel .blogger-dark-blog-picker-option.blogger-dark-blog-picker-selected { background-color: #e8f0fe !important; }',
+    'html.blogger-dark #blogger-dark-blog-picker-panel .blogger-dark-blog-picker-option { color: #e8e8e8 !important; }',
+    'html.blogger-dark #blogger-dark-blog-picker-panel .blogger-dark-blog-picker-option:hover { background-color: #2a2a2a !important; }',
+    'html.blogger-dark #blogger-dark-blog-picker-panel .blogger-dark-blog-picker-option.blogger-dark-blog-picker-active { background-color: #2e2e2e !important; outline-color: #8ab4f8 !important; }',
+    'html.blogger-dark #blogger-dark-blog-picker-panel .blogger-dark-blog-picker-option.blogger-dark-blog-picker-selected { background-color: #2e2e2e !important; }',
+    '.blogger-dark-blog-picker-icon {',
+    '  position: relative !important; flex: none !important;',
+    '  width: 32px !important; height: 32px !important; border-radius: 8px !important; overflow: hidden !important;',
+    '  display: flex !important; align-items: center !important; justify-content: center !important;',
+    '}',
+    '.blogger-dark-blog-picker-icon img { width: 32px !important; height: 32px !important; display: block !important; object-fit: contain !important; background-color: #ffffff !important; }',
+    '.blogger-dark-blog-picker-letter {',
+    '  width: 32px !important; height: 32px !important; border-radius: 8px !important;',
+    '  display: flex !important; align-items: center !important; justify-content: center !important;',
+    '  color: #ffffff !important; font-size: 16px !important; font-weight: 500 !important;',
+    '}',
+    '#blogger-dark-blog-picker-panel .blogger-dark-blog-picker-text { flex: 1 1 auto !important; min-width: 0 !important; }',
+    '#blogger-dark-blog-picker-panel .blogger-dark-blog-picker-blog-name { font-size: 16px !important; line-height: 1.3 !important; overflow-wrap: anywhere !important; }',
+    '#blogger-dark-blog-picker-panel .blogger-dark-blog-picker-host { font-size: 13px !important; line-height: 1.3 !important; color: #5f6368 !important; overflow-wrap: anywhere !important; }',
+    'html.blogger-dark #blogger-dark-blog-picker-panel .blogger-dark-blog-picker-host { color: #9a9a9a !important; }',
+    '#blogger-dark-blog-picker-panel .blogger-dark-blog-picker-check { flex: none !important; font-size: 20px !important; color: #1a73e8 !important; }',
+    'html.blogger-dark #blogger-dark-blog-picker-panel .blogger-dark-blog-picker-check { color: #8ab4f8 !important; }',
+    '#blogger-dark-blog-picker-empty { padding: 24px 16px !important; font-size: 15px !important; color: #5f6368 !important; display: none; }',
+    'html.blogger-dark #blogger-dark-blog-picker-empty { color: #9a9a9a !important; }'
+  ].join('\n');
+
+  var IFRAME_CSS = [
+    'body { background-color: #1e1e1e !important; color: #e8e8e8 !important; }',
+    'a { color: #8ab4f8 !important; }',
+    '::selection { background: #f57c00 !important; color: #ffffff !important; }',
+    'img, video { filter: none !important; }'
+  ].join('\n');
+
+  var IFRAME_AGGRESSIVE_CSS = [
+    'html, body { background-color: #1e1e1e !important; color: #e8e8e8 !important; }',
+    'body *:not(img):not(video):not(svg):not(canvas):not(iframe) { background-color: transparent !important; background-image: none !important; }',
+    'span, p, h1, h2, h3, h4, h5, h6, li, label, button, input, textarea, select, div, td, th { color: #e8e8e8 !important; }',
+    'a { color: #8ab4f8 !important; }',
+    'input, textarea, select, button { background-color: #242424 !important; }',
+    '::selection { background: #f57c00 !important; color: #ffffff !important; }',
+    'img, video { filter: none !important; }',
+    'svg text { fill: #cccccc !important; }'
+  ].join('\n');
+
+  var styleEl = null;
+  var toggleBtn = null;
+  var fixTimer = null;
+  var blogPickerBtn = null;
+  var blogPickerPanel = null;
+  var blogPickerSearch = null;
+  var blogPickerList = null;
+  var blogPickerListenersAdded = false;
+
+  function getMode() {
+    try {
+      return window.localStorage.getItem(KEY) || 'auto';
+    } catch (e) {
+      return 'auto';
+    }
+  }
+
+  function setMode(mode) {
+    try {
+      window.localStorage.setItem(KEY, mode);
+    } catch (e) {
+      // Private mode or blocked storage: keep the in-memory choice only.
+    }
+    apply();
+  }
+
+  function isDark() {
+    var mode = getMode();
+    if (mode === 'dark') return true;
+    if (mode === 'light') return false;
+    return window.matchMedia('(prefers-color-scheme: dark)').matches;
+  }
+
+  function ensureStyle() {
+    if (styleEl) return;
+    styleEl = document.createElement('style');
+    styleEl.id = 'blogger-dark-mode-style';
+    styleEl.textContent = MAIN_CSS;
+    (document.head || root).appendChild(styleEl);
+  }
+
+  function updateButton() {
+    if (!toggleBtn) return;
+    var dark = isDark();
+    var mode = getMode();
+    toggleBtn.innerHTML = dark ? SUN_SVG : MOON_SVG;
+    toggleBtn.title = 'Blogger dark mode: ' + mode +
+      ' (click to switch, right-click for Auto, follows device)';
+    toggleBtn.setAttribute('aria-label', 'Toggle Blogger dark mode, currently ' + mode);
+  }
+
+  function ensureToggle() {
+    if (toggleBtn || !document.body) return;
+    toggleBtn = document.createElement('button');
+    toggleBtn.id = 'blogger-dark-toggle';
+    toggleBtn.type = 'button';
+    toggleBtn.addEventListener('click', function () {
+      setMode(isDark() ? 'light' : 'dark');
+    });
+    toggleBtn.addEventListener('contextmenu', function (event) {
+      event.preventDefault();
+      setMode('auto');
+    });
+    document.body.appendChild(toggleBtn);
+    updateButton();
+  }
+
+  // v1.2: is this computed colour a dark grey or black, with almost no
+  // hue? Orange, blue, teal and red have a big gap between their
+  // highest and lowest channel, so they are left alone. Grey and black
+  // have almost no gap, and a low brightness, so they are fixed.
+  function isDarkGrey(colorStr) {
+    if (!colorStr) return false;
+    var m = colorStr.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+    if (!m) return false;
+    var r = parseInt(m[1], 10);
+    var g = parseInt(m[2], 10);
+    var b = parseInt(m[3], 10);
+    var a = m[4] === undefined ? 1 : parseFloat(m[4]);
+    if (a === 0) return false;
+    var max = Math.max(r, g, b);
+    var min = Math.min(r, g, b);
+    var lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    return (max - min) < 50 && lum < 120;
+  }
+
+  // v1.2: walk a document and lighten only the text that is actually
+  // dark. This catches divs, custom elements and inline-coloured text
+  // that no CSS selector in the list above reaches, without touching
+  // the orange Draft label, blue links, teal accents or red headings.
+  function fixDarkText(doc) {
+    if (!doc || !doc.body || !doc.defaultView) return;
+    if (!isDark()) return;
+    var els;
+    try {
+      els = doc.body.querySelectorAll('*');
+    } catch (e) {
+      return;
+    }
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (el.id === 'blogger-dark-toggle') continue;
+      if (el.dataset && el.dataset.bloggerDarkFixed === '1') continue;
+      var tag = (el.tagName || '').toLowerCase();
+      if (tag === 'img' || tag === 'video' || tag === 'canvas' || tag === 'iframe' ||
+          tag === 'svg' || tag === 'input' || tag === 'textarea' || tag === 'select' ||
+          tag === 'script' || tag === 'style') continue;
+      var hasText = false;
+      for (var n = 0; n < el.childNodes.length; n++) {
+        var node = el.childNodes[n];
+        if (node.nodeType === 3 && node.textContent.trim()) { hasText = true; break; }
+      }
+      if (!hasText && tag !== 'text' && tag !== 'tspan') continue;
+      try {
+        var cs = doc.defaultView.getComputedStyle(el);
+        if (tag === 'text' || tag === 'tspan') {
+          if (cs.fill && isDarkGrey(cs.fill)) {
+            el.style.fill = '#cccccc';
+            if (el.dataset) el.dataset.bloggerDarkFixed = '1';
+          }
+          continue;
+        }
+        if (cs.color && isDarkGrey(cs.color)) {
+          el.style.color = '#e8e8e8';
+          if (el.dataset) el.dataset.bloggerDarkFixed = '1';
+        }
+      } catch (e) {
+        // Ignore elements whose style cannot be read.
+      }
+    }
+  }
+
+  // Undo the v1.2 text pass when the user switches back to light mode,
+  // or the light text we set inline would stay light on a white page.
+  function clearFixedText(doc) {
+    if (!doc || !doc.body) return;
+    var els;
+    try {
+      els = doc.body.querySelectorAll('[data-blogger-dark-fixed="1"]');
+    } catch (e) {
+      return;
+    }
+    for (var i = 0; i < els.length; i++) {
+      els[i].style.color = '';
+      els[i].style.fill = '';
+      delete els[i].dataset.bloggerDarkFixed;
+    }
+  }
+
+  // v1.7: dialogs, including the Publish post popover, must be
+  // opaque. Set a solid background on any visible dialog or
+  // alertdialog and on its children, and on the Publish post dialog
+  // found by its text, in case its container has no role.
+  function fixDialogBackgrounds() {
+    if (!isDark()) return;
+    var dialogs = document.querySelectorAll('[role="dialog"], [role="alertdialog"]');
+    for (var i = 0; i < dialogs.length; i++) {
+      var d = dialogs[i];
+      if (d.id === 'blogger-dark-blog-picker-panel') continue;
+      // The navigational drawer is a dialog too. Painting it here
+      // left the whole sidebar black in light mode, with dark text
+      // on it, because the inline background was never cleared.
+      if ((d.getAttribute('aria-label') || '') === 'navigational drawer') continue;
+      try {
+        d.style.setProperty('background-color', '#1f1f1f', 'important');
+        var kids = d.querySelectorAll('*');
+        for (var j = 0; j < kids.length; j++) {
+          if (kids[j].id && kids[j].id.indexOf('blogger-dark-') === 0) continue;
+          var tag = (kids[j].tagName || '').toLowerCase();
+          if (tag === 'img' || tag === 'video' || tag === 'svg' || tag === 'canvas' || tag === 'iframe') continue;
+          kids[j].style.setProperty('background-color', '#1f1f1f', 'important');
+        }
+      } catch (e) {
+        // Ignore elements whose style cannot be set.
+      }
+    }
+    if (!document.body || document.body.textContent.indexOf('Publish post?') === -1) return;
+    var all = document.body.querySelectorAll('div');
+    for (var k = 0; k < all.length; k++) {
+      var el = all[k];
+      var txt = el.textContent || '';
+      if (txt.indexOf('Publish post?') === -1) continue;
+      if (txt.length > 400) continue;
+      try {
+        el.style.setProperty('background-color', '#1f1f1f', 'important');
+        if (el.parentElement) el.parentElement.style.setProperty('background-color', '#1f1f1f', 'important');
+      } catch (e2) {
+        // Ignore.
+      }
+      break;
+    }
+  }
+
+  // Undo the dialog background pass in light mode. Older versions
+  // painted the navigational drawer too, so clear that inline
+  // background wherever it was set, or the sidebar stays black
+  // with dark text on it after switching to light.
+  function clearDialogBackgrounds() {
+    var els = document.querySelectorAll(
+      '[role="dialog"], [role="dialog"] *, [role="alertdialog"], [role="alertdialog"] *');
+    for (var i = 0; i < els.length; i++) {
+      try {
+        var bg = els[i].style.getPropertyValue('background-color');
+        if (bg === 'rgb(31, 31, 31)' || bg === '#1f1f1f') {
+          els[i].style.removeProperty('background-color');
+        }
+      } catch (e) {
+        // Ignore elements whose style cannot be changed.
+      }
+    }
+    if (blogPickerBtn) {
+      try { blogPickerBtn.style.removeProperty('background-color'); } catch (e2) {}
+    }
+  }
+
+  // v1.8: learned blog addresses. Blogger only exposes the current
+  // blog's public address, through the View blog link, so record it
+  // against the current option value and name every page load. Over
+  // time every visited blog gets its real favicon in the list.
+  function loadBlogMap() {
+    try {
+      var raw = window.localStorage.getItem(BLOG_MAP_KEY);
+      var map = raw ? JSON.parse(raw) : {};
+      return (map && typeof map === 'object') ? map : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveBlogMap(map) {
+    try {
+      window.localStorage.setItem(BLOG_MAP_KEY, JSON.stringify(map));
+    } catch (e) {
+      // Blocked storage: favicons just stay as letter tiles.
+    }
+  }
+
+  function hostnameFromUrl(url) {
+    try {
+      return new URL(url).hostname;
+    } catch (e) {
+      return '';
+    }
+  }
+
+  // Find the Blog Selection control without relying on one hook.
+  // Jan 1 2027 screenshots showed the native list still in place,
+  // so the single aria-label selector was not enough on that page.
+  // Try, in order: the aria-label, a select in the navigational
+  // drawer, any select whose options include New Blog..., and a
+  // listbox in the drawer with option children.
+  function findBlogControl() {
+    var byLabel = document.querySelector('[aria-label="Blog Selection"]');
+    if (byLabel && getBlogOptions(byLabel).length) return byLabel;
+    var drawer = document.querySelector('[aria-label="navigational drawer"]');
+    if (drawer) {
+      var drawerSelect = drawer.querySelector('select');
+      if (drawerSelect && getBlogOptions(drawerSelect).length) return drawerSelect;
+    }
+    var selects = document.querySelectorAll('select');
+    for (var i = 0; i < selects.length; i++) {
+      var opts = getBlogOptions(selects[i]);
+      for (var j = 0; j < opts.length; j++) {
+        if (opts[j].text === 'New Blog...') return selects[i];
+      }
+    }
+    if (drawer) {
+      var listbox = drawer.querySelector('[role="listbox"]');
+      if (listbox && getBlogOptions(listbox).length) return listbox;
+    }
+    return byLabel || null;
+  }
+
+  // Normalize a native select, or a listbox with option children,
+  // into plain option objects the picker can use either way.
+  function getBlogOptions(control) {
+    var result = [];
+    if (!control) return result;
+    if (control.options && control.options.length) {
+      for (var i = 0; i < control.options.length; i++) {
+        var opt = control.options[i];
+        result.push({
+          text: (opt.text || '').trim(),
+          value: opt.value || '',
+          disabled: !!opt.disabled,
+          selected: !!opt.selected,
+          element: opt
+        });
+      }
+      return result;
+    }
+    var children = control.querySelectorAll('[role="option"], option');
+    for (var j = 0; j < children.length; j++) {
+      var child = children[j];
+      result.push({
+        text: (child.textContent || '').replace(/\s+/g, ' ').trim(),
+        value: child.getAttribute('data-value') || child.getAttribute('value') ||
+          child.id || '',
+        disabled: child.getAttribute('aria-disabled') === 'true' || !!child.disabled,
+        selected: child.getAttribute('aria-selected') === 'true' || !!child.selected,
+        element: child
+      });
+    }
+    return result;
+  }
+
+  function learnCurrentBlog(selected) {
+    var map = loadBlogMap();
+    if (!selected || selected.disabled) return map;
+    var viewUrl = '';
+    var links = document.querySelectorAll('a[href]');
+    for (var i = 0; i < links.length; i++) {
+      var linkText = (links[i].textContent || '').replace(/\s+/g, ' ').trim();
+      if (linkText === 'View blog' || linkText.indexOf('View blog ') === 0) {
+        viewUrl = links[i].href || '';
+        break;
+      }
+    }
+    var host = hostnameFromUrl(viewUrl);
+    if (!host) return map;
+    var entry = { name: selected.text, host: host, url: viewUrl };
+    var changed = false;
+    if (selected.value && JSON.stringify(map[selected.value]) !== JSON.stringify(entry)) {
+      map[selected.value] = entry;
+      changed = true;
+    }
+    var nameKey = 'name:' + selected.text;
+    if (JSON.stringify(map[nameKey]) !== JSON.stringify(entry)) {
+      map[nameKey] = entry;
+      changed = true;
+    }
+    var idMatch = window.location.pathname.match(/\/blog\/[^/]+\/(\d+)/);
+    if (idMatch && JSON.stringify(map[idMatch[1]]) !== JSON.stringify(entry)) {
+      map[idMatch[1]] = entry;
+      changed = true;
+    }
+    if (changed) saveBlogMap(map);
+    return map;
+  }
+
+  function hostForOption(opt, map) {
+    var entry = map[opt.value] || map['name:' + opt.text];
+    if (entry && entry.host) return entry.host;
+    if (/^https?:\/\//i.test(opt.value || '')) return hostnameFromUrl(opt.value);
+    if (/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(opt.value || '')) return opt.value;
+    return '';
+  }
+
+  var LETTER_COLOURS = ['#b06000', '#137333', '#1a73e8', '#9334e6', '#c5221f', '#007b83', '#e8710a', '#5f6368'];
+
+  function makeBlogIcon(name, host) {
+    var wrap = document.createElement('span');
+    wrap.className = 'blogger-dark-blog-picker-icon';
+    var letter = document.createElement('span');
+    letter.className = 'blogger-dark-blog-picker-letter';
+    var clean = (name || '?').replace(/^[^A-Za-z0-9]+/, '');
+    letter.textContent = clean ? clean.charAt(0).toUpperCase() : '?';
+    var hash = 0;
+    for (var i = 0; i < (name || '').length; i++) hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
+    // Important, so the dark mode universal transparent background
+    // rule cannot clear the letter tile.
+    letter.style.setProperty('background-color', LETTER_COLOURS[hash % LETTER_COLOURS.length], 'important');
+    letter.style.setProperty('color', '#ffffff', 'important');
+    wrap.appendChild(letter);
+    if (host) {
+      var img = document.createElement('img');
+      img.alt = '';
+      img.loading = 'lazy';
+      img.referrerPolicy = 'no-referrer';
+      var triedGoogle = false;
+      img.addEventListener('error', function () {
+        if (!triedGoogle) {
+          triedGoogle = true;
+          img.src = 'https://www.google.com/s2/favicons?domain=' +
+            encodeURIComponent(host) + '&sz=64';
+        } else {
+          img.remove();
+        }
+      });
+      img.addEventListener('load', function () {
+        // Favicon loaded, it covers the letter tile.
+        letter.style.display = 'none';
+      });
+      img.src = 'https://' + host + '/favicon.ico';
+      wrap.appendChild(img);
+    }
+    return wrap;
+  }
+
+  function blogPickerOutsideClick(event) {
+    if (!blogPickerPanel || blogPickerPanel.style.display === 'none') return;
+    if (blogPickerPanel.contains(event.target)) return;
+    if (blogPickerBtn && blogPickerBtn.contains(event.target)) return;
+    closeBlogPicker();
+  }
+
+  function blogPickerKeyDown(event) {
+    if (event.key === 'Escape') closeBlogPicker();
+  }
+
+  function closeBlogPicker() {
+    if (blogPickerPanel) blogPickerPanel.style.display = 'none';
+    if (blogPickerBtn) blogPickerBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  function openBlogPicker() {
+    if (!blogPickerPanel) return;
+    blogPickerPanel.style.display = 'flex';
+    if (blogPickerBtn) blogPickerBtn.setAttribute('aria-expanded', 'true');
+    if (blogPickerSearch) {
+      blogPickerSearch.value = '';
+      filterBlogPicker('');
+      blogPickerSearch.focus();
+    }
+    var selectedRow = blogPickerPanel.querySelector('.blogger-dark-blog-picker-selected');
+    if (selectedRow && selectedRow.scrollIntoView) {
+      selectedRow.scrollIntoView({ block: 'center' });
+    }
+  }
+
+  function visibleBlogRows() {
+    if (!blogPickerList) return [];
+    var rows = blogPickerList.querySelectorAll('.blogger-dark-blog-picker-option');
+    var visible = [];
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i].style.display !== 'none') visible.push(rows[i]);
+    }
+    return visible;
+  }
+
+  function setActiveBlogRow(row) {
+    var rows = visibleBlogRows();
+    for (var i = 0; i < rows.length; i++) {
+      rows[i].classList.toggle('blogger-dark-blog-picker-active', rows[i] === row);
+    }
+    if (row && row.scrollIntoView) row.scrollIntoView({ block: 'nearest' });
+  }
+
+  function filterBlogPicker(query) {
+    if (!blogPickerList) return;
+    var q = (query || '').trim().toLowerCase();
+    var children = blogPickerList.children;
+    var sectionHeading = null;
+    var sectionHasVisible = false;
+    var anyVisible = false;
+    function finishSection() {
+      if (sectionHeading) {
+        sectionHeading.style.display = sectionHasVisible ? '' : 'none';
+      }
+    }
+    for (var i = 0; i < children.length; i++) {
+      var el = children[i];
+      if (el.classList.contains('blogger-dark-blog-picker-heading')) {
+        finishSection();
+        sectionHeading = el;
+        sectionHasVisible = false;
+        continue;
+      }
+      if (el.id === 'blogger-dark-blog-picker-empty') continue;
+      var haystack = (el.dataset.searchText || '').toLowerCase();
+      var show = !q || haystack.indexOf(q) !== -1;
+      el.style.display = show ? '' : 'none';
+      el.classList.remove('blogger-dark-blog-picker-active');
+      if (show) {
+        sectionHasVisible = true;
+        anyVisible = true;
+      }
+    }
+    finishSection();
+    var empty = document.getElementById('blogger-dark-blog-picker-empty');
+    if (empty) empty.style.display = anyVisible ? 'none' : 'block';
+    var rows = visibleBlogRows();
+    if (rows.length) setActiveBlogRow(rows[0]);
+  }
+
+  function removeBlogPicker() {
+    if (blogPickerBtn) {
+      try { blogPickerBtn.remove(); } catch (e) {}
+      blogPickerBtn = null;
+    }
+    if (blogPickerPanel) {
+      try { blogPickerPanel.remove(); } catch (e) {}
+      blogPickerPanel = null;
+    }
+    blogPickerSearch = null;
+    blogPickerList = null;
+    if (blogPickerListenersAdded) {
+      document.removeEventListener('click', blogPickerOutsideClick, true);
+      document.removeEventListener('keydown', blogPickerKeyDown);
+      blogPickerListenersAdded = false;
+    }
+    var sel = findBlogControl();
+    if (sel) {
+      sel.style.position = '';
+      sel.style.width = '';
+      sel.style.height = '';
+      sel.style.opacity = '';
+      sel.style.pointerEvents = '';
+    }
+  }
+
+  function renderBlogPickerButton(selected, map) {
+    if (!blogPickerBtn) return;
+    var name = selected ? selected.text : 'Select blog';
+    var host = selected ? hostForOption(selected, map) : '';
+    var signature = name + '|' + host;
+    if (blogPickerBtn.dataset.signature === signature) return;
+    blogPickerBtn.dataset.signature = signature;
+    blogPickerBtn.textContent = '';
+    blogPickerBtn.appendChild(makeBlogIcon(name, host));
+    var nameSpan = document.createElement('span');
+    nameSpan.className = 'blogger-dark-blog-picker-name';
+    nameSpan.textContent = name;
+    blogPickerBtn.appendChild(nameSpan);
+    var chevron = document.createElement('span');
+    chevron.className = 'blogger-dark-blog-picker-chevron';
+    chevron.textContent = '\u25bc';
+    blogPickerBtn.appendChild(chevron);
+  }
+
+  function pickBlog(control, opt) {
+    var previousPath = window.location.pathname;
+    if (control && (control.tagName || '').toLowerCase() === 'select') {
+      try { control.value = opt.value; } catch (e) {}
+      try { control.dispatchEvent(new Event('change', { bubbles: true })); } catch (e2) {}
+      try { control.dispatchEvent(new Event('input', { bubbles: true })); } catch (e3) {}
+    } else if (opt.element && opt.element.click) {
+      try { opt.element.click(); } catch (e4) {}
+    }
+    closeBlogPicker();
+    // Fallback: if Blogger ignored the synthetic change event and we
+    // are still on the same page, open that blog's posts page
+    // directly. Only for a plain numeric blog ID, and never for the
+    // blog we are already on. New Blog... is left to Blogger.
+    if (/^\d+$/.test(opt.value || '')) {
+      var currentId = (previousPath.match(/\/blog\/[^/]+\/(\d+)/) || [])[1];
+      if (opt.value !== currentId) {
+        window.setTimeout(function () {
+          if (window.location.pathname === previousPath) {
+            window.location.href = 'https://draft.blogger.com/blog/posts/' + opt.value;
+          }
+        }, 700);
+      }
+    }
+  }
+
+  // v1.8: big blog list in light and dark mode. The native select
+  // stays in the DOM, hidden, and picking a blog sets its value and
+  // dispatches a change event, so Blogger switches blog the same
+  // way it does for the native select, with a direct navigation
+  // fallback in pickBlog above. The panel is display none when
+  // closed, so it cannot cover the sidebar, and open it is fixed at
+  // the left edge, full display height, 520px wide.
+  function buildBlogPicker() {
+    if (!document.body) return;
+    var sel = findBlogControl();
+    var options = getBlogOptions(sel);
+    if (!sel || options.length === 0) return;
+    var selected = null;
+    for (var s = 0; s < options.length; s++) {
+      if (options[s].selected && !options[s].disabled) { selected = options[s]; break; }
+    }
+    if (!selected) {
+      for (var f = 0; f < options.length; f++) {
+        if (!options[f].disabled) { selected = options[f]; break; }
+      }
+    }
+    var map;
+    try {
+      map = learnCurrentBlog(selected);
+    } catch (e) {
+      map = {};
+    }
+    var signature = options.length + '|' + (selected ? selected.value : '') +
+      '|' + (selected ? selected.text : '');
+    if (blogPickerBtn && blogPickerBtn.isConnected &&
+        blogPickerPanel && blogPickerPanel.isConnected &&
+        blogPickerPanel.dataset.signature === signature) {
+      renderBlogPickerButton(selected, map);
+      return;
+    }
+    var wasOpen = !!(blogPickerPanel && blogPickerPanel.style.display !== 'none' &&
+      blogPickerPanel.style.display !== '');
+    removeBlogPicker();
+    sel.style.setProperty('position', 'absolute', 'important');
+    sel.style.setProperty('width', '1px', 'important');
+    sel.style.setProperty('height', '1px', 'important');
+    sel.style.setProperty('opacity', '0', 'important');
+    sel.style.setProperty('pointer-events', 'none', 'important');
+
+    blogPickerBtn = document.createElement('button');
+    blogPickerBtn.id = 'blogger-dark-blog-picker-btn';
+    blogPickerBtn.type = 'button';
+    blogPickerBtn.setAttribute('aria-label', 'Open blog list, current blog ' +
+      (selected ? selected.text : 'none'));
+    blogPickerBtn.setAttribute('aria-expanded', 'false');
+    blogPickerBtn.addEventListener('click', function (event) {
+      event.stopPropagation();
+      if (!blogPickerPanel) return;
+      if (blogPickerPanel.style.display !== 'none' && blogPickerPanel.style.display !== '') {
+        closeBlogPicker();
+      } else {
+        openBlogPicker();
+      }
+    });
+    if (sel.parentNode) sel.parentNode.insertBefore(blogPickerBtn, sel.nextSibling);
+    renderBlogPickerButton(selected, map);
+
+    blogPickerPanel = document.createElement('div');
+    blogPickerPanel.id = 'blogger-dark-blog-picker-panel';
+    blogPickerPanel.setAttribute('role', 'listbox');
+    blogPickerPanel.setAttribute('aria-label', 'Blog list');
+    blogPickerPanel.dataset.signature = signature;
+    blogPickerPanel.style.display = 'none';
+
+    var blogCount = 0;
+    for (var c = 0; c < options.length; c++) {
+      if (!options[c].disabled && options[c].text !== 'New Blog...') blogCount++;
+    }
+
+    var header = document.createElement('div');
+    header.id = 'blogger-dark-blog-picker-header';
+    var title = document.createElement('div');
+    title.id = 'blogger-dark-blog-picker-title';
+    title.textContent = 'Blogs ';
+    var count = document.createElement('span');
+    count.id = 'blogger-dark-blog-picker-count';
+    count.textContent = blogCount + ' blogs';
+    title.appendChild(count);
+    header.appendChild(title);
+    var closeBtn = document.createElement('button');
+    closeBtn.id = 'blogger-dark-blog-picker-close';
+    closeBtn.type = 'button';
+    closeBtn.textContent = 'Close blog list';
+    closeBtn.addEventListener('click', closeBlogPicker);
+    header.appendChild(closeBtn);
+    blogPickerPanel.appendChild(header);
+
+    blogPickerSearch = document.createElement('input');
+    blogPickerSearch.id = 'blogger-dark-blog-picker-search';
+    blogPickerSearch.type = 'search';
+    blogPickerSearch.placeholder = 'Search blogs';
+    blogPickerSearch.setAttribute('aria-label', 'Search blogs');
+    blogPickerSearch.addEventListener('input', function () {
+      filterBlogPicker(blogPickerSearch.value);
+    });
+    blogPickerSearch.addEventListener('keydown', function (event) {
+      var rows = visibleBlogRows();
+      if (!rows.length) return;
+      var active = blogPickerPanel.querySelector('.blogger-dark-blog-picker-active');
+      var index = rows.indexOf(active);
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        setActiveBlogRow(rows[Math.min(index + 1, rows.length - 1)]);
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        setActiveBlogRow(rows[Math.max(index - 1, 0)]);
+      } else if (event.key === 'Enter') {
+        event.preventDefault();
+        if (active) active.click();
+      }
+    });
+    blogPickerPanel.appendChild(blogPickerSearch);
+
+    blogPickerList = document.createElement('div');
+    blogPickerList.id = 'blogger-dark-blog-picker-list';
+
+    for (var i = 0; i < options.length; i++) {
+      (function (opt) {
+        if (opt.disabled) {
+          var heading = document.createElement('div');
+          heading.className = 'blogger-dark-blog-picker-heading';
+          heading.textContent = opt.text;
+          blogPickerList.appendChild(heading);
+          return;
+        }
+        var host = hostForOption(opt, map);
+        var item = document.createElement('div');
+        item.className = 'blogger-dark-blog-picker-option' +
+          (opt.selected ? ' blogger-dark-blog-picker-selected' : '');
+        item.setAttribute('role', 'option');
+        item.setAttribute('aria-selected', opt.selected ? 'true' : 'false');
+        item.dataset.searchText = opt.text + ' ' + host;
+        item.appendChild(makeBlogIcon(opt.text, host));
+        var textWrap = document.createElement('div');
+        textWrap.className = 'blogger-dark-blog-picker-text';
+        var nameEl = document.createElement('div');
+        nameEl.className = 'blogger-dark-blog-picker-blog-name';
+        nameEl.textContent = opt.text;
+        textWrap.appendChild(nameEl);
+        if (host) {
+          var hostEl = document.createElement('div');
+          hostEl.className = 'blogger-dark-blog-picker-host';
+          hostEl.textContent = host;
+          textWrap.appendChild(hostEl);
+        }
+        item.appendChild(textWrap);
+        if (opt.selected) {
+          var check = document.createElement('span');
+          check.className = 'blogger-dark-blog-picker-check';
+          check.textContent = '\u2713';
+          check.setAttribute('aria-label', 'Current blog');
+          item.appendChild(check);
+        }
+        item.addEventListener('click', function () {
+          pickBlog(sel, opt);
+        });
+        blogPickerList.appendChild(item);
+      })(options[i]);
+    }
+
+    var empty = document.createElement('div');
+    empty.id = 'blogger-dark-blog-picker-empty';
+    empty.textContent = 'No blogs match that search.';
+    blogPickerList.appendChild(empty);
+    blogPickerPanel.appendChild(blogPickerList);
+    document.body.appendChild(blogPickerPanel);
+
+    if (!blogPickerListenersAdded) {
+      document.addEventListener('click', blogPickerOutsideClick, true);
+      document.addEventListener('keydown', blogPickerKeyDown);
+      blogPickerListenersAdded = true;
+    }
+    if (wasOpen) openBlogPicker();
+  }
+
+  function scheduleFix() {
+    if (fixTimer) clearTimeout(fixTimer);
+    fixTimer = setTimeout(function () {
+      fixDarkText(document);
+      fixHeader();
+      fixDialogBackgrounds();
+      buildBlogPicker();
+      injectIframes();
+    }, 400);
+  }
+
+  function fixHeader() {
+    if (!isDark()) return;
+    var menuBtn = document.querySelector('button[aria-label="Main menu"]');
+    if (!menuBtn) return;
+    var imgs = menuBtn.querySelectorAll('img');
+    for (var i = 0; i < imgs.length; i++) {
+      imgs[i].remove();
+    }
+    menuBtn.style.backgroundImage = 'none';
+  }
+
+  function injectIframes() {
+    var frames = document.querySelectorAll('iframe');
+    for (var i = 0; i < frames.length; i++) {
+      try {
+        var doc = frames[i].contentDocument;
+        if (!doc || !doc.documentElement) continue;
+        var old = doc.getElementById('blogger-dark-mode-iframe-style');
+        if (!isDark()) {
+          clearFixedText(doc);
+          if (old) old.remove();
+          doc.documentElement.classList.remove('blogger-dark');
+          continue;
+        }
+        var isCompose = !!doc.querySelector('[aria-label="Post body"]');
+        if (!old) {
+          var head = doc.head || doc.documentElement;
+          var s = doc.createElement('style');
+          s.id = 'blogger-dark-mode-iframe-style';
+          s.textContent = isCompose ? IFRAME_CSS : IFRAME_AGGRESSIVE_CSS;
+          head.appendChild(s);
+          doc.documentElement.classList.add('blogger-dark');
+        }
+        // Non-compose iframes get the same dark-text pass as the
+        // main page. Compose is skipped: its post colours are the
+        // post itself, not the admin.
+        if (!isCompose) fixDarkText(doc);
+      } catch (e) {
+        // Cross-origin iframe, such as the Google apps panel. Skip it.
+      }
+    }
+  }
+
+  function apply() {
+    ensureStyle();
+    var dark = isDark();
+    root.classList.toggle('blogger-dark', dark);
+    try {
+      root.style.colorScheme = dark ? 'dark' : 'light';
+    } catch (e) {
+      // Ignore: colour scheme is cosmetic only.
+    }
+    ensureToggle();
+    updateButton();
+    // The big blog list works in light and dark both, v1.8. The
+    // dark-only fixes guard themselves with isDark().
+    fixHeader();
+    fixDialogBackgrounds();
+    buildBlogPicker();
+    if (!dark) { clearFixedText(document); clearDialogBackgrounds(); }
+    injectIframes();
+    scheduleFix();
+  }
+
+  apply();
+
+  // Blogger is a single-page app: pages change without a reload, and
+  // the editor iframe is added after navigation. Re-apply on DOM
+  // changes, and re-add the toggle if Blogger removes it. This runs
+  // in light mode too now, so the blog list stays built.
+  var observer = new MutationObserver(function () {
+    ensureToggle();
+    injectIframes();
+    scheduleFix();
+  });
+  observer.observe(root, { childList: true, subtree: true });
+
+  // Follow the device setting while the mode is Auto.
+  try {
+    window.matchMedia('(prefers-color-scheme: dark)')
+      .addEventListener('change', function () {
+        if (getMode() === 'auto') apply();
+      });
+  } catch (e) {
+    // Older browsers without addEventListener on MediaQueryList.
+    try {
+      window.matchMedia('(prefers-color-scheme: dark)')
+        .addListener(function () {
+          if (getMode() === 'auto') apply();
+        });
+    } catch (e2) {
+      // Ignore: the toggle still works.
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', apply);
+  }
+})();

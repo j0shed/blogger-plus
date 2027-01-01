@@ -1,4 +1,4 @@
-# Blogger Admin Dark Mode
+# Blogger Plus
 
 A userscript that gives the Blogger admin at draft.blogger.com a dark mode, and replaces the tiny native blog list with a big one that has favicons and search.
 
@@ -8,9 +8,9 @@ Blogger has no built-in dark mode for its admin. This script adds one, follows y
 
 You need a userscript manager first, for example [Tampermonkey](https://www.tampermonkey.net/).
 
-Then install the script from Greasy Fork, search for "Blogger Admin Dark Mode", or install it directly from this repository:
+Then install the script from Greasy Fork, search for "Blogger Plus", or install it directly from this repository:
 
-[Install blogger-dark-mode.user.js](https://raw.githubusercontent.com/j0shed/blogger-dark-mode/main/blogger-dark-mode.user.js)
+[Install blogger-plus.user.js](https://raw.githubusercontent.com/j0shed/blogger-plus/main/blogger-plus.user.js)
 
 Either way it updates itself. Installs from this repository update from this repository, using the update address in the script header. Installs from Greasy Fork update from Greasy Fork. Your script manager checks about once a day, and you can force a check in its dashboard.
 
