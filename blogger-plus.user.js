@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.3
+// @version      1.9.4
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,12 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.4: guaranteed visible Blogs button, fixed under the
+// header, controlled by this script alone. It does not depend on
+// Blogger's drawer, shadow tree, or labels. Clicking it builds
+// and opens the big blog list, or shows the diagnostic in the
+// panel if the blog switcher still cannot be found.
+//
 // v1.9.3: native popup first. The found blog switcher element
 // itself is tagged with a class, and Chrome customizable select
 // styles its picker full display height, 640px wide, opaque and
@@ -271,6 +277,15 @@
     // on a dark background.
     '[aria-label="navigational drawer"] select { background-color: #ffffff !important; color: #202124 !important; }',
     'html.blogger-dark [aria-label="navigational drawer"] select { background-color: #242424 !important; color: #e8e8e8 !important; }',
+    '#blogger-plus-blogs-btn {',
+    '  position: fixed !important; left: 16px !important; top: 72px !important;',
+    '  z-index: 2147483646 !important; cursor: pointer !important;',
+    '  background-color: #f57c00 !important; color: #ffffff !important;',
+    '  border: none !important; border-radius: 999px !important;',
+    '  padding: 10px 18px !important; font-size: 15px !important; font-weight: 600 !important;',
+    '  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35) !important;',
+    '}',
+    '#blogger-plus-blogs-btn:hover { background-color: #e65100 !important; }',
     '#blogger-dark-blog-picker-btn {',
     '  width: 100% !important; box-sizing: border-box !important; text-align: left !important;',
     '  display: flex !important; align-items: center !important; gap: 10px !important;',
@@ -1294,6 +1309,47 @@
     }
   }
 
+  var blogsBtn = null;
+
+  function ensureBlogsButton() {
+    if (!document.body) return;
+    if (blogsBtn && blogsBtn.isConnected) return;
+    blogsBtn = document.createElement('button');
+    blogsBtn.id = 'blogger-plus-blogs-btn';
+    blogsBtn.type = 'button';
+    blogsBtn.textContent = 'Blogs';
+    blogsBtn.setAttribute('aria-label', 'Open blog list');
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.4';
+    blogsBtn.addEventListener('click', function (event) {
+      event.stopPropagation();
+      buildBlogPicker();
+      if (blogPickerPanel && blogPickerPanel.isConnected) {
+        if (blogPickerPanel.style.display !== 'none' &&
+            blogPickerPanel.style.display !== '') {
+          closeBlogPicker();
+        } else {
+          openBlogPicker();
+        }
+      } else {
+        var bar = document.getElementById('blogger-plus-diagnostic');
+        if (!bar) {
+          bar = document.createElement('div');
+          bar.id = 'blogger-plus-diagnostic';
+          bar.style.cssText = 'position:fixed;left:16px;bottom:72px;z-index:2147483647;' +
+            'background:#202124;color:#ffffff;padding:10px 14px;border-radius:8px;' +
+            'font:14px Roboto,Arial,sans-serif;max-width:460px;cursor:pointer;';
+          bar.title = 'Click to close';
+          bar.addEventListener('click', function () { bar.remove(); });
+          document.body.appendChild(bar);
+        }
+        bar.textContent = 'Blogger Plus 1.9.4: blog list not built. ' +
+          (lastPickerDiagnostic || 'no diagnostic') +
+          '. Screenshot this bar.';
+      }
+    });
+    document.body.appendChild(blogsBtn);
+  }
+
   function apply() {
     ensureStyle();
     var dark = isDark();
@@ -1304,6 +1360,7 @@
       // Ignore: colour scheme is cosmetic only.
     }
     ensureToggle();
+    ensureBlogsButton();
     updateButton();
     // The big blog list works in light and dark both, v1.8. The
     // dark-only fixes guard themselves with isDark().
@@ -1358,6 +1415,7 @@
   var pickerWatchdogTicks = 0;
   window.setInterval(function () {
     if (!document.body) return;
+    ensureBlogsButton();
     if (!blogPickerBtn || !blogPickerBtn.isConnected ||
         !blogPickerPanel || !blogPickerPanel.isConnected) {
       buildBlogPicker();
