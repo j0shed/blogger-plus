@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.97
+// @version      1.9.98
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,9 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.98: tooltip text targeted background.
+// Joshua Jan 1 2027.
+//
 // v1.9.97: eyeball vertical offset.
 // Joshua Jan 1 2027.
 //
@@ -2909,7 +2912,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.97';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.98';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2936,7 +2939,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.97: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.98: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
@@ -3021,6 +3024,14 @@
     ensureHelpMenuLinks();
     clearAlignmentNudges();
     document.body.classList.remove('blogger-plus-condensed');
+    var tips = document.querySelectorAll('div, span');
+    for (var ti = 0; ti < tips.length; ti++) {
+      var tx = (tips[ti].textContent || '').trim();
+      if (tips[ti].children.length === 0 && tx.length > 2 && tx.length < 60 && /^(Apply labels|Share|Revert to draft|View|Labels)/.test(tx)) {
+        var pr = tips[ti].parentElement;
+        if (pr) { pr.style.setProperty('background', '#2e2e2e', 'important'); pr.style.setProperty('border', '1px solid rgba(255,255,255,0.25)', 'important'); pr.style.setProperty('border-radius', '6px', 'important'); pr.style.setProperty('padding', '6px 10px', 'important'); }
+      }
+    }
     var npBtns = document.querySelectorAll('div[jsname="UOx8F"][role="button"]');
     for (var nb = 0; nb < npBtns.length; nb++) {
       if (npBtns[nb].dataset.bpNbsp) continue;
