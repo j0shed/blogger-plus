@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.44
+// @version      1.9.45
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,10 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.45: hamburger, View blog, New Post further left,
+// New Post in icon rail, Public rail icon exact clone,
+// settings content padding in icon mode. Jan 1 2027.
+//
 // v1.9.44: icon column hugs further left both modes,
 // Joshua Jan 1 2027.
 //
@@ -437,7 +441,7 @@
     '}',
     '.blogger-plus-panel-logo { display: inline-flex !important; align-items: center !important; }',
     '#blogger-plus-icon-rail {',
-    '  position: fixed !important; left: 8px !important; top: 159px !important;',
+    '  position: fixed !important; left: 8px !important; top: 111px !important;',
     '  z-index: 2147483645 !important; display: none; flex-direction: column !important;',
     '  gap: 0 !important; width: 44px !important; align-items: center !important;',
     '}',
@@ -2462,6 +2466,15 @@
     if (rail.dataset.signature !== signature) {
       rail.dataset.signature = signature;
       rail.textContent = '';
+      var newPostBtn = document.createElement('a');
+      newPostBtn.className = 'blogger-plus-rail-btn';
+      var npId = window.location.pathname.match(/\/(\d{5,})(?:\/|$)/);
+      newPostBtn.href = npId ? './blog/post/edit/' + npId[1] : '#';
+      newPostBtn.title = 'New Post';
+      newPostBtn.setAttribute('aria-label', 'New Post');
+      newPostBtn.textContent = '+';
+      newPostBtn.style.setProperty('font-size', '28px', 'important');
+      rail.appendChild(newPostBtn);
       sections.forEach(function (name) {
         var label = findNavLabel(name);
         var row = label && label.closest ? label.closest('span[role="menuitem"]') : null;
@@ -2483,17 +2496,28 @@
         ? './blog/settings/' + blogIdMatch[1] + '?openSetting=readerAccess' : '#';
       publicBtn.title = 'Public';
       publicBtn.setAttribute('aria-label', 'Public');
-      var globe = document.createElement('span');
-      globe.className = 'DPvwYc f2Fyed';
-      globe.setAttribute('aria-hidden', 'true');
-      globe.textContent = '\ue894';
-      publicBtn.appendChild(globe);
+      var publicIcon = document.querySelector(
+        '.blogger-plus-public-menuitem span.DPvwYc');
+      if (publicIcon) publicBtn.appendChild(publicIcon.cloneNode(true));
+      else publicBtn.textContent = 'P';
       rail.appendChild(publicBtn);
     }
     rail.style.setProperty('display', 'flex', 'important');
   }
 
   function polishDrawer() {
+    var headerButtons = document.querySelectorAll('header button, header [role="button"]');
+    if (headerButtons.length) {
+      headerButtons[0].style.setProperty('margin-left', '-10px', 'important');
+    }
+    var allLinks = document.querySelectorAll('a');
+    for (var vl = 0; vl < allLinks.length; vl++) {
+      var vlText = (allLinks[vl].textContent || '').replace(/\s+/g, ' ').trim();
+      if (vlText.indexOf('View blog') !== -1 && vlText.length < 20 &&
+          allLinks[vl].getBoundingClientRect().left >= 0) {
+        allLinks[vl].style.setProperty('margin-left', '-24px', 'important');
+      }
+    }
     // New Post spacing: a little air below Blogs button, less
     // dead space below New Post.
     var buttons = document.querySelectorAll(
@@ -2507,6 +2531,7 @@
         if (rect.left < 0 || rect.width === 0) continue;
         buttons[i].style.setProperty('margin-top', '28px', 'important');
         buttons[i].style.setProperty('margin-bottom', '4px', 'important');
+        buttons[i].style.setProperty('margin-left', '-8px', 'important');
       }
     }
     // Terms, Privacy, Content Policy: three separate lines,
@@ -2576,7 +2601,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.44';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.45';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2603,7 +2628,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.44: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.45: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
