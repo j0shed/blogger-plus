@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.32
+// @version      1.9.33
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,10 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.33: bell badge hidden with no notifications, CSS
+// display flex important overrode inline none, red bubble
+// with no number. Badge shows count only when count over 0.
+//
 // v1.9.32: visible drawer copy wins. Dump Jan 1 2027 shows
 // two drawer copies, hidden left -280 and visible left 70,
 // Public inserted into hidden copy, Blogs condensed from
@@ -2056,11 +2060,15 @@
       });
       document.body.appendChild(bellBtn);
     }
-    if (!found) return;
     var badge = bellBtn.querySelector('#blogger-plus-bell-badge');
+    if (!found) {
+      if (badge) badge.style.setProperty('display', 'none', 'important');
+      bellBtn.setAttribute('aria-label', 'Open notifications, no notices');
+      return;
+    }
     if (badge) {
-      badge.textContent = String(found.count);
-      badge.style.display = found.count > 0 ? 'flex' : 'none';
+      badge.textContent = found.count > 0 ? String(found.count) : '';
+      badge.style.setProperty('display', found.count > 0 ? 'flex' : 'none', 'important');
     }
     bellBtn.setAttribute('aria-label',
       'Open notifications, ' + found.count + ' notices');
@@ -2379,7 +2387,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.32';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.33';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2406,7 +2414,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.32: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.33: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
