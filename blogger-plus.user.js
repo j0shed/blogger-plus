@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.27
+// @version      1.9.28
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,10 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.28: condensed detection by hamburger aria-expanded,
+// drawer width flipped back large after a second on Joshua's
+// screen Jan 1 2027. Blogs button icon only when condensed.
+//
 // v1.9.27: B+ lower, plus right of logo. Blog panel starts
 // below header so hamburger and B+ stay in same spot while
 // list open, no duplicate B+. Blogs button shrinks to icon
@@ -2315,7 +2319,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.27';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.28';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2342,7 +2346,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.27: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.28: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
@@ -2423,9 +2427,13 @@
     ensureStatusPicker();
     ensureNotificationsBell();
     if (blogsBtn) {
-      var drawerEl = document.querySelector('gm-raised-drawer, [aria-label="navigational drawer"]');
-      var drawerWidth = drawerEl ? drawerEl.getBoundingClientRect().width : 280;
-      blogsBtn.classList.toggle('blogger-plus-condensed', drawerWidth > 0 && drawerWidth < 140);
+      var menuBtn = document.querySelector('button[aria-label="Main menu"]');
+      var expanded = menuBtn ? menuBtn.getAttribute('aria-expanded') : null;
+      var readingLabel = findNavLabel('Reading List');
+      var labelRect = readingLabel ? readingLabel.getBoundingClientRect() : null;
+      var condensed = expanded === 'false' ||
+        (labelRect && (labelRect.width === 0 || labelRect.left < 0));
+      blogsBtn.classList.toggle('blogger-plus-condensed', !!condensed);
     }
     movePublicMenuBelowReadingList();
     if (blogPickerBtn && blogPickerBtn.isConnected &&
