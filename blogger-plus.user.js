@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.61
+// @version      1.9.62
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,9 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.62: dump tree helper defined, Shift-click works.
+// Joshua Jan 1 2027.
+//
 // v1.9.61: Shift-click capture handler fix, Jan 1 2027.
 //
 // v1.9.60: full page design dump in Shift-click copy.
@@ -2007,6 +2010,20 @@
     return chain;
   }
 
+  function treeLines(el, depth, maxDepth) {
+    var out = [];
+    if (!el || depth > maxDepth) return out;
+    var indent = '';
+    for (var i = 0; i < depth; i++) indent += '  ';
+    var r = el.getBoundingClientRect ? el.getBoundingClientRect() : {left:0,top:0,width:0,height:0};
+    out.push(indent + describeElement(el) + ' rect left=' + Math.round(r.left) + ' top=' + Math.round(r.top) + ' w=' + Math.round(r.width) + ' h=' + Math.round(r.height));
+    var kids = el.children || [];
+    for (var k = 0; k < kids.length && k < 30; k++) {
+      out = out.concat(treeLines(kids[k], depth + 1, maxDepth));
+    }
+    return out;
+  }
+
   function dumpDrawerStructure() {
     var lines = [];
     lines.push('Blogger Plus drawer structure ' + window.location.pathname);
@@ -2720,7 +2737,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.61';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.62';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2747,7 +2764,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.61: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.62: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
