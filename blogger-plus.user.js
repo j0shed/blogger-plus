@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.28
+// @version      1.9.29
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,10 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.29: condensed by Reading List label position only,
+// aria-expanded false even expanded. Original Public hidden
+// every tick, it peeked behind Blogs button Jan 1 2027.
+//
 // v1.9.28: condensed detection by hamburger aria-expanded,
 // drawer width flipped back large after a second on Joshua's
 // screen Jan 1 2027. Blogs button icon only when condensed.
@@ -2081,6 +2085,17 @@
 
     var existing = document.querySelector('.blogger-plus-public-menuitem');
     if (existing) {
+      var origLabels = document.querySelectorAll('span.L8lkGc');
+      for (var ol = 0; ol < origLabels.length; ol++) {
+        if (origLabels[ol].closest('.blogger-plus-public-menuitem')) continue;
+        var origAnchor = origLabels[ol].closest('a.PZtmhf.w42vwd, a');
+        if (origAnchor) {
+          origAnchor.style.setProperty('display', 'none', 'important');
+          if (origAnchor.parentElement) {
+            origAnchor.parentElement.style.setProperty('display', 'none', 'important');
+          }
+        }
+      }
       if (existing.parentElement === menu &&
           existing.previousElementSibling === readingRow) return;
       menu.insertBefore(existing, readingRow.nextSibling);
@@ -2319,7 +2334,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.28';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.29';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2346,7 +2361,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.28: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.29: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
@@ -2427,12 +2442,10 @@
     ensureStatusPicker();
     ensureNotificationsBell();
     if (blogsBtn) {
-      var menuBtn = document.querySelector('button[aria-label="Main menu"]');
-      var expanded = menuBtn ? menuBtn.getAttribute('aria-expanded') : null;
       var readingLabel = findNavLabel('Reading List');
       var labelRect = readingLabel ? readingLabel.getBoundingClientRect() : null;
-      var condensed = expanded === 'false' ||
-        (labelRect && (labelRect.width === 0 || labelRect.left < 0));
+      var condensed = !labelRect || labelRect.width === 0 ||
+        labelRect.left < 40;
       blogsBtn.classList.toggle('blogger-plus-condensed', !!condensed);
     }
     movePublicMenuBelowReadingList();
