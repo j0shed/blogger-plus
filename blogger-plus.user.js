@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.69
+// @version      1.9.70
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,9 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.70: light dark switch in old help spot.
+// Joshua Jan 1 2027.
+//
 // v1.9.69: help menu and policy links hidden entirely.
 // Joshua Jan 1 2027.
 //
@@ -481,7 +484,7 @@
     'html.blogger-dark { scrollbar-color: #444444 #1a1a1a !important; }',
     // The toggle button itself. It must stay visible and usable.
     '#blogger-dark-toggle {',
-    '  position: fixed !important; right: 202px !important; top: 12px !important;',
+    '  position: fixed !important; right: 107px !important; top: 12px !important;',
     '  width: 40px !important; height: 40px !important; border-radius: 50% !important;',
     '  background: transparent !important; color: #5f6368 !important;',
     '  border: none !important; font-size: 20px !important;',
@@ -2782,7 +2785,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.69';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.70';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2809,7 +2812,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.69: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.70: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
