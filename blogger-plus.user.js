@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.22
+// @version      1.9.23
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,12 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.23: All status menu replaced with our own opaque
+// dropdown, Joshua Jan 1 2027 menu still transparent. Native
+// picker styling does not take in his Chrome, same guaranteed
+// replacement approach as Blogs button. Button shows current
+// status, panel opaque both modes, click sets native control.
+//
 // v1.9.22: Public menuitem gets the same first child div as
 // native rows, div.Cgh4Db.MbhUzd[jsname=ksKsZd], missing in
 // earlier builds. Structure dump now reports rendered height,
@@ -326,6 +332,36 @@
     'html.blogger-dark #blogger-dark-toggle:hover { background: rgba(128, 128, 128, 0.25) !important; }',
     '#blogger-dark-toggle svg { width: 22px !important; height: 22px !important; flex: none !important; }',
     '#blogger-dark-toggle svg circle, #blogger-dark-toggle svg path { fill: currentColor !important; }',
+    '#blogger-plus-status-btn {',
+    '  display: inline-flex !important; align-items: center !important; gap: 8px !important;',
+    '  background: #ffffff !important; color: #202124 !important;',
+    '  border: 1px solid #dadce0 !important; border-radius: 8px !important;',
+    '  padding: 10px 14px !important; font-size: 15px !important;',
+    '  cursor: pointer !important; margin: 8px !important;',
+    '}',
+    'html.blogger-dark #blogger-plus-status-btn {',
+    '  background: #242424 !important; color: #e8e8e8 !important;',
+    '  border-color: #3c4043 !important;',
+    '}',
+    '#blogger-plus-status-panel {',
+    '  position: fixed !important; z-index: 2147483647 !important;',
+    '  background: #ffffff !important; color: #202124 !important;',
+    '  border: 1px solid #dadce0 !important; border-radius: 10px !important;',
+    '  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35) !important;',
+    '  padding: 6px !important; min-width: 240px !important;',
+    '}',
+    'html.blogger-dark #blogger-plus-status-panel {',
+    '  background: #1f1f1f !important; color: #e8e8e8 !important;',
+    '  border-color: #3c4043 !important;',
+    '}',
+    '.blogger-plus-status-option {',
+    '  display: flex !important; width: 100% !important; text-align: left !important;',
+    '  background: transparent !important; color: inherit !important;',
+    '  border: none !important; border-radius: 8px !important;',
+    '  padding: 12px 14px !important; font-size: 15px !important;',
+    '  cursor: pointer !important;',
+    '}',
+    '.blogger-plus-status-option:hover { background: rgba(128, 128, 128, 0.18) !important; }',
     // v1.8: big blog list, light mode first, dark overrides after.
     // The button sits in the drawer where the native select was,
     // with the current blog favicon and name. The panel is hidden
@@ -2101,6 +2137,74 @@
     }
   }
 
+
+  function findStatusControl() {
+    var controls = deepQueryAll('select, [role="listbox"]');
+    for (var i = 0; i < controls.length; i++) {
+      var opts = getBlogOptions(controls[i]);
+      var texts = opts.map(function (o) { return o.text; }).join(' ');
+      if (texts.indexOf('Published') !== -1 && texts.indexOf('Draft') !== -1 &&
+          texts.indexOf('New Blog') === -1) {
+        return controls[i];
+      }
+    }
+    return null;
+  }
+
+  function ensureStatusPicker() {
+    if (!document.body) return;
+    var control = findStatusControl();
+    if (!control) return;
+    var opts = getBlogOptions(control);
+    var selected = null;
+    for (var i = 0; i < opts.length; i++) {
+      if (opts[i].selected) selected = opts[i];
+    }
+    if (!selected && opts.length) selected = opts[0];
+    var btn = document.getElementById('blogger-plus-status-btn');
+    if (!btn || !btn.isConnected) {
+      btn = document.createElement('button');
+      btn.id = 'blogger-plus-status-btn';
+      btn.type = 'button';
+      btn.setAttribute('aria-label', 'Open status menu');
+      btn.addEventListener('click', function (event) {
+        event.stopPropagation();
+        var existing = document.getElementById('blogger-plus-status-panel');
+        if (existing) { existing.remove(); return; }
+        var ctrl = findStatusControl();
+        if (!ctrl) return;
+        var options = getBlogOptions(ctrl);
+        var panel = document.createElement('div');
+        panel.id = 'blogger-plus-status-panel';
+        panel.setAttribute('role', 'menu');
+        panel.setAttribute('aria-label', 'Choose a status for your posts and pages');
+        var rect = btn.getBoundingClientRect();
+        panel.style.left = rect.left + 'px';
+        panel.style.top = (rect.bottom + 6) + 'px';
+        options.forEach(function (opt) {
+          var row = document.createElement('button');
+          row.type = 'button';
+          row.className = 'blogger-plus-status-option';
+          row.textContent = (opt.selected ? '\u2713 ' : '') + opt.text;
+          row.addEventListener('click', function () {
+            pickBlog(ctrl, opt);
+            panel.remove();
+            window.setTimeout(ensureStatusPicker, 600);
+          });
+          panel.appendChild(row);
+        });
+        document.body.appendChild(panel);
+      });
+      if (control.parentElement) {
+        control.parentElement.insertBefore(btn, control);
+      } else {
+        document.body.appendChild(btn);
+      }
+    }
+    if (selected) btn.textContent = selected.text + ' \u25be';
+    control.style.setProperty('display', 'none', 'important');
+  }
+
   function ensureBlogsButton() {
     if (!document.body) return;
     if (blogsBtn && blogsBtn.isConnected) return;
@@ -2109,7 +2213,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.22';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.23';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2136,7 +2240,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.22: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.23: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
@@ -2156,6 +2260,7 @@
     }
     ensureToggle();
     ensureBlogsButton();
+    ensureStatusPicker();
     updateButton();
     // The big blog list works in light and dark both, v1.8. The
     // dark-only fixes guard themselves with isDark().
@@ -2211,6 +2316,7 @@
   window.setInterval(function () {
     if (!document.body) return;
     ensureBlogsButton();
+    ensureStatusPicker();
     ensureNotificationsBell();
     movePublicMenuBelowReadingList();
     if (blogPickerBtn && blogPickerBtn.isConnected &&
