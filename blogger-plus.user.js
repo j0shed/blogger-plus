@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.58
+// @version      1.9.59
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,9 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.59: hamburger right, New Post text right, View blog
+// icon right text left. Joshua Jan 1 2027.
+//
 // v1.9.58: View blog icon right text stays, New Post gap
 // wider, hamburger left. Joshua Jan 1 2027.
 //
@@ -2576,17 +2579,17 @@
   function polishDrawer() {
     var headerButtons = document.querySelectorAll('header button, header [role="button"]');
     if (headerButtons.length) {
-      headerButtons[0].style.setProperty('margin-left', '-20px', 'important');
+      headerButtons[0].style.setProperty('margin-left', '-16px', 'important');
     }
     var allLinks = document.querySelectorAll('a');
     for (var vl = 0; vl < allLinks.length; vl++) {
       var vlText = (allLinks[vl].textContent || '').replace(/\s+/g, ' ').trim();
       if (vlText.indexOf('View blog') !== -1 && vlText.length < 20 &&
           allLinks[vl].getBoundingClientRect().left >= 0) {
-        allLinks[vl].style.setProperty('margin-left', '-21px', 'important');
+        allLinks[vl].style.setProperty('margin-left', '-24px', 'important');
         allLinks[vl].style.setProperty('margin-top', '-8px', 'important');
         allLinks[vl].style.setProperty('font-size', '15px', 'important');
-        if (allLinks[vl].firstElementChild) allLinks[vl].firstElementChild.style.setProperty('margin-left', '3px', 'important');
+        if (allLinks[vl].firstElementChild) allLinks[vl].firstElementChild.style.setProperty('margin-left', '6px', 'important');
       }
     }
     // New Post spacing: a little air below Blogs button, less
@@ -2603,7 +2606,7 @@
         buttons[i].style.setProperty('margin-top', '4px', 'important');
         buttons[i].style.setProperty('margin-bottom', '-8px', 'important');
         buttons[i].style.setProperty('padding-left', '16px', 'important');
-        buttons[i].style.setProperty('gap', '30px', 'important');
+        buttons[i].style.setProperty('gap', '36px', 'important');
         buttons[i].style.setProperty('margin-left', '0', 'important');
       }
     }
@@ -2676,7 +2679,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.58';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.59';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2703,7 +2706,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.58: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.59: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
