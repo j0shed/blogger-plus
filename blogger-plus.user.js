@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.25
+// @version      1.9.26
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,10 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.26: B+ on main page next to hamburger confirmed,
+// Joshua Jan 1 2027. Native header logos hidden so B+ is the
+// one logo there, no duplicate printing.
+//
 // v1.9.25: B+ logo inside blog list header and at normal top
 // left spot next to hamburger, not on main page Blogs button.
 // Search placeholder carries blog count, Search 57 blogs.
@@ -1749,11 +1753,10 @@
     // logo image in the header area, hide later duplicates that
     // overlap it. Drawer logo link duplicates the header logo.
     var logoImgs = document.querySelectorAll('a img');
-    var keptLogo = false;
     for (var li = 0; li < logoImgs.length; li++) {
+      if (logoImgs[li].className === 'blogger-plus-logo') continue;
       var rect = logoImgs[li].getBoundingClientRect();
       if (rect.top > 80 || rect.left > 200) continue;
-      if (!keptLogo) { keptLogo = true; continue; }
       var link = logoImgs[li].closest ? logoImgs[li].closest('a') : null;
       if (link) link.style.setProperty('display', 'none', 'important');
       else logoImgs[li].style.setProperty('display', 'none', 'important');
@@ -2314,7 +2317,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.25';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.26';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2341,7 +2344,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.25: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.26: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
