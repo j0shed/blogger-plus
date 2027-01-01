@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.73
+// @version      1.9.74
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,9 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.74: alignment nudges removed, native rendering.
+// Joshua Jan 1 2027.
+//
 // v1.9.73: measured auto-alignment, icon and label columns.
 // Joshua Jan 1 2027.
 //
@@ -2676,6 +2679,16 @@
     }
   }
 
+  function clearAlignmentNudges() {
+    var els = document.querySelectorAll('div[jsname="UOx8F"], a.FKF6mc, header div.gb_od svg, span[role="menuitem"] a');
+    for (var i = 0; i < els.length; i++) {
+      els[i].style.removeProperty('transform');
+      els[i].style.removeProperty('margin-left');
+      els[i].style.removeProperty('padding-left');
+      els[i].style.removeProperty('gap');
+    }
+  }
+
   function alignNormalMode() {
     var label = findNavLabel('Reading List');
     if (!label) return;
@@ -2827,7 +2840,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.73';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.74';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2854,7 +2867,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.73: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.74: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
@@ -2937,7 +2950,7 @@
     polishDrawer();
     ensureToolsButton();
     ensureHelpMenuLinks();
-    alignNormalMode();
+    clearAlignmentNudges();
     if (blogsBtn) {
       var readingLabel = findNavLabel('Reading List');
       var labelRect = readingLabel ? readingLabel.getBoundingClientRect() : null;
