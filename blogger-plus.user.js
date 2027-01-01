@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.24
+// @version      1.9.25
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,12 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.25: B+ logo inside blog list header and at normal top
+// left spot next to hamburger, not on main page Blogs button.
+// Search placeholder carries blog count, Search 57 blogs.
+// Close blog list is standard X box, Close tooltip on hover.
+// Joshua Jan 1 2027 correction.
+//
 // v1.9.24: blog list alert badges, Copy button removed from
 // list (Shift-click Blogs only), Blogs button is Blogger logo
 // plus sign with current blog name once. Joshua Jan 1 2027:
@@ -350,6 +356,12 @@
     '}',
     '.blogger-plus-logo { width: 24px !important; height: 24px !important; flex: none !important; }',
     '.blogger-plus-plus { color: #f57c00 !important; font-size: 20px !important; font-weight: 700 !important; flex: none !important; margin-left: -6px !important; }',
+    '#blogger-plus-header-logo {',
+    '  position: fixed !important; left: 60px !important; top: 14px !important;',
+    '  z-index: 2147483647 !important; display: flex !important;',
+    '  align-items: center !important; pointer-events: none !important;',
+    '}',
+    '.blogger-plus-panel-logo { display: inline-flex !important; align-items: center !important; }',
     '#blogger-plus-status-btn {',
     '  display: inline-flex !important; align-items: center !important; gap: 8px !important;',
     '  background: #ffffff !important; color: #202124 !important;',
@@ -1578,7 +1590,7 @@
     header.id = 'blogger-dark-blog-picker-header';
     var title = document.createElement('div');
     title.id = 'blogger-dark-blog-picker-title';
-    title.textContent = 'Blogs ';
+    title.textContent = '';
     var count = document.createElement('span');
     count.id = 'blogger-dark-blog-picker-count';
     var learnedCount = 0;
@@ -1588,15 +1600,30 @@
       if (hostForOption(options[lc], map)) learnedCount++;
       if (/^\d+$/.test(options[lc].value || '')) numericCount++;
     }
-    count.textContent = blogCount + ' blogs';
+    count.textContent = '';
     count.title = 'Favicons learned ' + learnedCount + ' of ' + blogCount +
       ', blog IDs ' + numericCount;
+    var panelLogo = document.createElement('span');
+    panelLogo.className = 'blogger-plus-panel-logo';
+    var panelLogoImg = document.createElement('img');
+    panelLogoImg.className = 'blogger-plus-logo';
+    panelLogoImg.src = 'https://draft.blogger.com/favicon.ico';
+    panelLogoImg.alt = 'Blogger';
+    panelLogo.appendChild(panelLogoImg);
+    var panelPlus = document.createElement('span');
+    panelPlus.className = 'blogger-plus-plus';
+    panelPlus.textContent = '+';
+    panelPlus.setAttribute('aria-hidden', 'true');
+    panelLogo.appendChild(panelPlus);
+    title.appendChild(panelLogo);
     title.appendChild(count);
     header.appendChild(title);
     var closeBtn = document.createElement('button');
     closeBtn.id = 'blogger-dark-blog-picker-close';
     closeBtn.type = 'button';
-    closeBtn.textContent = 'Close blog list';
+    closeBtn.textContent = '\u00d7';
+    closeBtn.title = 'Close';
+    closeBtn.setAttribute('aria-label', 'Close blog list');
     closeBtn.addEventListener('click', closeBlogPicker);
     header.appendChild(closeBtn);
     blogPickerPanel.appendChild(header);
@@ -1604,7 +1631,7 @@
     blogPickerSearch = document.createElement('input');
     blogPickerSearch.id = 'blogger-dark-blog-picker-search';
     blogPickerSearch.type = 'search';
-    blogPickerSearch.placeholder = 'Search blogs';
+    blogPickerSearch.placeholder = 'Search ' + blogCount + ' blogs';
     blogPickerSearch.setAttribute('aria-label', 'Search blogs');
     blogPickerSearch.value = blogPickerQuery;
     blogPickerSearch.addEventListener('input', function () {
@@ -1785,16 +1812,9 @@
     if (blogsBtn.dataset.signature === signature) return;
     blogsBtn.dataset.signature = signature;
     blogsBtn.textContent = '';
-    var logo = document.createElement('img');
-    logo.className = 'blogger-plus-logo';
-    logo.src = 'https://draft.blogger.com/favicon.ico';
-    logo.alt = 'Blogger';
-    blogsBtn.appendChild(logo);
-    var plus = document.createElement('span');
-    plus.className = 'blogger-plus-plus';
-    plus.textContent = '+';
-    plus.setAttribute('aria-hidden', 'true');
-    blogsBtn.appendChild(plus);
+    if (currentBlogName) {
+      blogsBtn.appendChild(makeBlogIcon(currentBlogName, currentBlogHost));
+    }
     var nameSpan = document.createElement('span');
     nameSpan.className = 'blogger-plus-blogs-name';
     nameSpan.textContent = label;
@@ -2267,6 +2287,25 @@
     control.style.setProperty('display', 'none', 'important');
   }
 
+
+  function ensureHeaderLogo() {
+    if (!document.body) return;
+    if (document.getElementById('blogger-plus-header-logo')) return;
+    var wrap = document.createElement('div');
+    wrap.id = 'blogger-plus-header-logo';
+    wrap.setAttribute('aria-hidden', 'true');
+    var img = document.createElement('img');
+    img.className = 'blogger-plus-logo';
+    img.src = 'https://draft.blogger.com/favicon.ico';
+    img.alt = '';
+    wrap.appendChild(img);
+    var plus = document.createElement('span');
+    plus.className = 'blogger-plus-plus';
+    plus.textContent = '+';
+    wrap.appendChild(plus);
+    document.body.appendChild(wrap);
+  }
+
   function ensureBlogsButton() {
     if (!document.body) return;
     if (blogsBtn && blogsBtn.isConnected) return;
@@ -2275,7 +2314,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.24';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.25';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2302,7 +2341,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.24: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.25: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
@@ -2322,6 +2361,7 @@
     }
     ensureToggle();
     ensureBlogsButton();
+    ensureHeaderLogo();
     ensureStatusPicker();
     updateButton();
     // The big blog list works in light and dark both, v1.8. The
@@ -2378,6 +2418,7 @@
   window.setInterval(function () {
     if (!document.body) return;
     ensureBlogsButton();
+    ensureHeaderLogo();
     ensureStatusPicker();
     ensureNotificationsBell();
     movePublicMenuBelowReadingList();
