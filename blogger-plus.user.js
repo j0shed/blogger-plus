@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.5
+// @version      1.9.6
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,14 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.6: Blogs button back under the header, Joshua's call.
+// Favicons for every blog: Blogger's redirect endpoint,
+// ./blog/redirect.g?blogID=<id>&type=blog, works for any blog
+// ID, so the script follows it for each blog in the list, learns
+// the real host, caches it, and shows that blog's favicon.
+// No need to visit each blog first. Learned hosts persist in
+// localStorage, so this runs once per blog, ever.
+//
 // v1.9.5: Blogs button moved to the top, just right of the
 // Blogger logo, showing the current blog name. Blogger's own
 // blog switcher is hidden. Confirmed working Jan 1 2027: the
@@ -283,7 +291,7 @@
     '[aria-label="navigational drawer"] select { background-color: #ffffff !important; color: #202124 !important; }',
     'html.blogger-dark [aria-label="navigational drawer"] select { background-color: #242424 !important; color: #e8e8e8 !important; }',
     '#blogger-plus-blogs-btn {',
-    '  position: fixed !important; left: 96px !important; top: 12px !important;',
+    '  position: fixed !important; left: 16px !important; top: 72px !important;',
     '  z-index: 2147483646 !important; cursor: pointer !important;',
     '  background-color: #f57c00 !important; color: #ffffff !important;',
     '  border: none !important; border-radius: 999px !important;',
@@ -850,6 +858,66 @@
     return map;
   }
 
+  var faviconLearningStarted = false;
+
+  // Learn every blog's host from Blogger's redirect endpoint.
+  // View blog uses ./blog/redirect.g?blogID=<id>&type=blog for
+  // the current blog. The same endpoint works for any blog ID in
+  // the switcher, so follow it for each unknown blog, cache the
+  // final host, and rebuild the list icons as hosts arrive.
+  // Sequential with a short pause, once per blog ever, because
+  // learned hosts persist in localStorage.
+  function learnAllBlogHosts(options) {
+    if (faviconLearningStarted) return;
+    var map = loadBlogMap();
+    var queue = [];
+    for (var i = 0; i < options.length; i++) {
+      var opt = options[i];
+      if (opt.disabled || opt.text.indexOf('New Blog') === 0) continue;
+      if (!/^\d+$/.test(opt.value || '')) continue;
+      if (hostForOption(opt, map)) continue;
+      queue.push(opt);
+    }
+    if (!queue.length) return;
+    faviconLearningStarted = true;
+    var index = 0;
+    var learnedAny = false;
+    function next() {
+      if (index >= queue.length) {
+        faviconLearningStarted = false;
+        if (learnedAny) {
+          if (blogPickerBtn) blogPickerBtn.dataset.signature = '';
+          if (blogsBtn) blogsBtn.dataset.signature = '';
+          buildBlogPicker();
+          renderBlogsButton();
+        }
+        return;
+      }
+      var opt = queue[index++];
+      var url = 'https://draft.blogger.com/blog/redirect.g?blogID=' +
+        encodeURIComponent(opt.value) + '&type=blog';
+      fetch(url, { credentials: 'include', redirect: 'follow' })
+        .then(function (response) {
+          var host = hostnameFromUrl(response.url || '');
+          if (host && host !== 'draft.blogger.com') {
+            var m = loadBlogMap();
+            var entry = { name: opt.text, host: host, url: response.url };
+            m[opt.value] = entry;
+            m['name:' + opt.text] = entry;
+            saveBlogMap(m);
+            learnedAny = true;
+          }
+        })
+        .catch(function () {
+          // One blog failing does not stop the rest.
+        })
+        .then(function () {
+          window.setTimeout(next, 150);
+        });
+    }
+    next();
+  }
+
   function hostForOption(opt, map) {
     var entry = map[opt.value] || map['name:' + opt.text];
     if (entry && entry.host) return entry.host;
@@ -917,6 +985,8 @@
 
   function openBlogPicker() {
     if (!blogPickerPanel) return;
+    var control = findBlogControl();
+    if (control) learnAllBlogHosts(getBlogOptions(control));
     blogPickerPanel.style.display = 'flex';
     if (blogPickerBtn) blogPickerBtn.setAttribute('aria-expanded', 'true');
     if (blogPickerSearch) {
@@ -1374,7 +1444,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.5';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.6';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       buildBlogPicker();
@@ -1397,7 +1467,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.5: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.6: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
