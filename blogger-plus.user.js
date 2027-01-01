@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.11
+// @version      1.9.12
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,11 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.12: Public move rebuilt. v1.9.11 row move did not take
+// on Joshua's page, so the three Public spans themselves move
+// into a new native-styled row below Reading List, linked to
+// reader access settings, and the original is hidden.
+//
 // v1.9.11: Public menu moved directly below Reading List in
 // the drawer, Joshua Jan 1 2027. Elements identified from his
 // page: span.L8lkGc Public, div.kurlme.DQGx6d Reading List.
@@ -341,6 +346,13 @@
     '#blogger-plus-blogs-btn .blogger-plus-blogs-chevron { flex: none !important; opacity: 0.6 !important; font-size: 12px !important; }',
     '#blogger-plus-blogs-btn .blogger-dark-blog-picker-icon, #blogger-plus-blogs-btn .blogger-dark-blog-picker-letter { width: 32px !important; height: 32px !important; border-radius: 8px !important; font-size: 15px !important; }',
     '#blogger-plus-blogs-btn .blogger-dark-blog-picker-icon img { width: 32px !important; height: 32px !important; }',
+    '.blogger-plus-public-row {',
+    '  display: flex !important; align-items: center !important; gap: 12px !important;',
+    '  padding: 10px 16px !important; cursor: pointer !important;',
+    '  color: inherit !important; text-decoration: none !important;',
+    '  font-size: 14px !important; border-radius: 0 24px 24px 0 !important;',
+    '}',
+    '.blogger-plus-public-row:hover { background-color: rgba(128, 128, 128, 0.15) !important; }',
     '#blogger-dark-blog-picker-btn {',
     '  width: 100% !important; box-sizing: border-box !important; text-align: left !important;',
     '  display: flex !important; align-items: center !important; gap: 10px !important;',
@@ -1593,6 +1605,24 @@
   }
 
   function movePublicMenuBelowReadingList() {
+    var readingLabel = document.querySelector('div.kurlme.DQGx6d[jsname="lOU1P"]');
+    if (!readingLabel) return;
+    function rowOf(el) {
+      var row = el.closest ? el.closest('a, button, [role="menuitem"], [role="link"], [role="button"]') : null;
+      return row || el.parentElement || el;
+    }
+    var readingRow = rowOf(readingLabel);
+    var existing = document.querySelector('.blogger-plus-public-row');
+    if (existing) {
+      if (existing.parentElement === readingRow.parentElement) {
+        var pos = readingRow.compareDocumentPosition(existing);
+        if (pos & Node.DOCUMENT_POSITION_FOLLOWING) return;
+      }
+      if (readingRow.parentElement) {
+        readingRow.parentElement.insertBefore(existing, readingRow.nextSibling);
+      }
+      return;
+    }
     var publicLabel = null;
     var labels = document.querySelectorAll('span.L8lkGc');
     for (var i = 0; i < labels.length; i++) {
@@ -1601,23 +1631,30 @@
         break;
       }
     }
-    var readingLabel = document.querySelector('div.kurlme.DQGx6d[jsname="lOU1P"]');
-    if (!publicLabel || !readingLabel) return;
-    function rowOf(el) {
-      var row = el.closest ? el.closest('a, button, [role="menuitem"], [role="link"], [role="button"]') : null;
-      return row || el.parentElement || el;
+    if (!publicLabel) return;
+    // Collect the icon, label, and chevron spans.
+    var spans = [];
+    var parent = publicLabel.parentElement;
+    if (parent) {
+      var siblings = parent.querySelectorAll('span.DPvwYc, span.L8lkGc');
+      for (var s = 0; s < siblings.length; s++) spans.push(siblings[s]);
     }
-    var publicRow = rowOf(publicLabel);
-    var readingRow = rowOf(readingLabel);
-    if (!publicRow || !readingRow || publicRow === readingRow) return;
-    // Already directly after Reading List, or anywhere after it
-    // in the same parent, leave it alone to avoid mutation loops.
-    if (publicRow.parentElement === readingRow.parentElement) {
-      var pos = readingRow.compareDocumentPosition(publicRow);
-      if (pos & Node.DOCUMENT_POSITION_FOLLOWING) return;
-    }
+    if (!spans.length) spans = [publicLabel];
+    var originalRow = rowOf(publicLabel);
+    var blogIdMatch = window.location.pathname.match(/\/(\d{5,})(?:\/|$)/);
+    var link = document.createElement('a');
+    link.className = 'blogger-plus-public-row';
+    link.href = blogIdMatch
+      ? './blog/settings/' + blogIdMatch[1] + '?openSetting=readerAccess'
+      : '#';
+    link.setAttribute('aria-label', 'Public, reader access settings');
+    for (var m = 0; m < spans.length; m++) link.appendChild(spans[m]);
     if (readingRow.parentElement) {
-      readingRow.parentElement.insertBefore(publicRow, readingRow.nextSibling);
+      readingRow.parentElement.insertBefore(link, readingRow.nextSibling);
+    }
+    // Hide whatever original container remains at the top.
+    if (originalRow && originalRow !== link && !originalRow.contains(link)) {
+      originalRow.style.setProperty('display', 'none', 'important');
     }
   }
 
@@ -1676,7 +1713,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.11';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.12';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       buildBlogPicker();
@@ -1699,7 +1736,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.11: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.12: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
