@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.17
+// @version      1.9.18
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,11 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.18: Public row survives Blogger drawer re-renders.
+// Public spans are cloned, original stays hidden in the page
+// as source, and the menuitem rebuilds whenever Blogger
+// removes it. Moving originals left nothing to rebuild from.
+//
 // v1.9.17: Public move against exact drawer coding from
 // Joshua's structure dump Jan 1 2027. Nav labels are all
 // div.kurlme.DQGx6d[jsname=lOU1P], distinguished by text.
@@ -1933,15 +1938,42 @@
         break;
       }
     }
-    if (!publicLabel) return;
     var spans = [];
-    var parent = publicLabel.parentElement;
-    if (parent) {
-      var siblings = parent.querySelectorAll('span.DPvwYc, span.L8lkGc');
-      for (var s = 0; s < siblings.length; s++) spans.push(siblings[s]);
+    if (publicLabel) {
+      var parent = publicLabel.parentElement;
+      if (parent && !parent.closest('.blogger-plus-public-menuitem')) {
+        var siblings = parent.querySelectorAll('span.DPvwYc, span.L8lkGc');
+        for (var s = 0; s < siblings.length; s++) {
+          spans.push(siblings[s].cloneNode(true));
+        }
+        if (spans.length) {
+          window.__bloggerPlusPublicSpans = spans.map(function (span) {
+            return span.cloneNode(true);
+          });
+        }
+      }
     }
-    if (!spans.length) spans = [publicLabel];
-    var originalAnchor = publicLabel.closest
+    if (!spans.length && window.__bloggerPlusPublicSpans) {
+      spans = window.__bloggerPlusPublicSpans.map(function (span) {
+        return span.cloneNode(true);
+      });
+    }
+    if (!spans.length) {
+      // Last resort, rebuild the three spans from known classes.
+      var globe = document.createElement('span');
+      globe.className = 'DPvwYc f2Fyed';
+      globe.setAttribute('aria-hidden', 'true');
+      globe.textContent = '\ue894';
+      var label = document.createElement('span');
+      label.className = 'L8lkGc';
+      label.textContent = 'Public';
+      var chevron = document.createElement('span');
+      chevron.className = 'DPvwYc sm8sCf D0Z7Pe';
+      chevron.setAttribute('aria-hidden', 'true');
+      chevron.textContent = '\ue5cc';
+      spans = [globe, label, chevron];
+    }
+    var originalAnchor = publicLabel && publicLabel.closest
       ? publicLabel.closest('a.PZtmhf.w42vwd, a') : null;
     var originalWrap = originalAnchor && originalAnchor.parentElement
       ? originalAnchor.parentElement : null;
@@ -2037,7 +2069,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.17';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.18';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2064,7 +2096,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.17: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.18: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
