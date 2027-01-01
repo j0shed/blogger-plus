@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.67
+// @version      1.9.68
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,9 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.68: help click intercepted, solid background.
+// Joshua Jan 1 2027.
+//
 // v1.9.67: help menu rewritten, five entries, native hidden.
 // Joshua Jan 1 2027.
 //
@@ -2625,6 +2628,14 @@
 
 
   document.addEventListener('click', function (event) {
+    var r = event.target && event.target.getBoundingClientRect ? event.target.getBoundingClientRect() : null;
+    var helpZone = r && r.top < 64 && r.left > window.innerWidth - 200 && r.left < window.innerWidth - 100;
+    if (helpZone && !document.getElementById('blogger-plus-help-menu')) {
+      setTimeout(ensureHelpMenuLinks, 0);
+    }
+  }, true);
+
+  document.addEventListener('click', function (event) {
     if (!event.shiftKey) return;
     var btn = document.getElementById('blogger-plus-blogs-btn');
     if (btn && (event.target === btn || btn.contains(event.target))) {
@@ -2653,7 +2664,7 @@
       var panel = document.createElement('div');
       panel.id = 'blogger-plus-help-menu';
       var dark = document.documentElement.classList.contains('blogger-dark');
-      panel.style.cssText = 'position:fixed;right:16px;top:64px;z-index:2147483647;width:240px;border-radius:8px;padding:8px 0;box-shadow:0 4px 16px rgba(0,0,0,0.4);background:' + (dark ? '#2e2e2e' : '#ffffff') + ';color:' + (dark ? '#e8e8e8' : '#202124') + ';';
+      panel.style.cssText = 'position:fixed;right:16px;top:64px;z-index:2147483647;width:240px;border-radius:8px;padding:8px 0;box-shadow:0 4px 16px rgba(0,0,0,0.4);background:' + (dark ? '#2e2e2e' : '#ffffff') + ' !important;color:' + (dark ? '#e8e8e8' : '#202124') + ';';
       var items = [
         ['Help', 'https://support.google.com/blogger'],
         ['Send feedback', null],
@@ -2811,7 +2822,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.67';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.68';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2838,7 +2849,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.67: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.68: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
