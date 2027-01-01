@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.71
+// @version      1.9.72
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,9 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.72: blog list same width as sidebar, 280.
+// Joshua Jan 1 2027.
+//
 // v1.9.71: New Post text right, View blog icon and text,
 // hamburger parallel. Joshua Jan 1 2027.
 //
@@ -697,7 +700,7 @@
     '}',
     '#blogger-plus-notices-panel {',
     '  position: fixed !important; right: 16px !important; top: 64px !important;',
-    '  width: 420px !important; max-width: calc(100vw - 32px) !important;',
+    '  width: 280px !important; max-width: calc(100vw - 32px) !important;',
     '  max-height: calc(100dvh - 96px) !important; overflow-y: auto !important;',
     '  z-index: 2147483646 !important; display: none;',
     '  background-color: #ffffff !important; color: #202124 !important;',
@@ -735,7 +738,7 @@
     '#blogger-dark-blog-picker-panel {',
     '  position: fixed !important; top: 64px !important; left: 0 !important; bottom: 0 !important;',
     '  height: calc(100dvh - 64px) !important; max-height: calc(100dvh - 64px) !important;',
-    '  width: 420px !important; max-width: 94vw !important;',
+    '  width: 280px !important; max-width: 94vw !important;',
     '  display: none; flex-direction: column !important;',
     '  background-color: #ffffff !important; color: #202124 !important;',
     '  border-right: 1px solid #dadce0 !important; padding: 0 !important;',
@@ -2788,7 +2791,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.71';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.72';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2815,7 +2818,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.71: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.72: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
