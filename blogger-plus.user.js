@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.56
+// @version      1.9.57
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,9 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.57: bell back a little, New Post gap wider, View
+// blog text closer. Joshua Jan 1 2027.
+//
 // v1.9.56: search restored, New Post text gap, View blog
 // text closer bigger. Joshua Jan 1 2027.
 //
@@ -443,7 +446,7 @@
     'html.blogger-dark { scrollbar-color: #444444 #1a1a1a !important; }',
     // The toggle button itself. It must stay visible and usable.
     '#blogger-dark-toggle {',
-    '  position: fixed !important; right: 188px !important; top: 12px !important;',
+    '  position: fixed !important; right: 202px !important; top: 12px !important;',
     '  width: 40px !important; height: 40px !important; border-radius: 50% !important;',
     '  background: transparent !important; color: #5f6368 !important;',
     '  border: none !important; font-size: 20px !important;',
@@ -635,7 +638,7 @@
     '.blogger-plus-public-menuitem span.DPvwYc { font-size: 24px !important; }',
     '.blogger-plus-public-row:hover { background-color: rgba(128, 128, 128, 0.15) !important; }',
     '#blogger-plus-bell-btn {',
-    '  position: fixed !important; right: 140px !important; top: 12px !important;',
+    '  position: fixed !important; right: 154px !important; top: 12px !important;',
     '  z-index: 2147483646 !important; cursor: pointer !important;',
     '  width: 40px !important; height: 40px !important; border-radius: 50% !important;',
     '  border: none !important; background-color: transparent !important;',
@@ -2577,7 +2580,7 @@
       var vlText = (allLinks[vl].textContent || '').replace(/\s+/g, ' ').trim();
       if (vlText.indexOf('View blog') !== -1 && vlText.length < 20 &&
           allLinks[vl].getBoundingClientRect().left >= 0) {
-        allLinks[vl].style.setProperty('margin-left', '-15px', 'important');
+        allLinks[vl].style.setProperty('margin-left', '-21px', 'important');
         allLinks[vl].style.setProperty('margin-top', '-8px', 'important');
         allLinks[vl].style.setProperty('font-size', '15px', 'important');
       }
@@ -2596,7 +2599,7 @@
         buttons[i].style.setProperty('margin-top', '4px', 'important');
         buttons[i].style.setProperty('margin-bottom', '-8px', 'important');
         buttons[i].style.setProperty('padding-left', '16px', 'important');
-        buttons[i].style.setProperty('gap', '14px', 'important');
+        buttons[i].style.setProperty('gap', '22px', 'important');
         buttons[i].style.setProperty('margin-left', '0', 'important');
       }
     }
@@ -2669,7 +2672,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.56';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.57';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2696,7 +2699,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.56: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.57: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
