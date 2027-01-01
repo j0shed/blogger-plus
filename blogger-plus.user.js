@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.80
+// @version      1.9.81
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,9 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.81: nbsp before New Post text.
+// Joshua Jan 1 2027.
+//
 // v1.9.80: New Post text gap, View blog left.
 // Joshua Jan 1 2027.
 //
@@ -2854,7 +2857,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.80';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.81';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2881,7 +2884,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.80: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.81: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
@@ -2965,6 +2968,19 @@
     ensureToolsButton();
     ensureHelpMenuLinks();
     clearAlignmentNudges();
+    var npBtns = document.querySelectorAll('div[jsname="UOx8F"][role="button"]');
+    for (var nb = 0; nb < npBtns.length; nb++) {
+      if (npBtns[nb].dataset.bpNbsp) continue;
+      var walker = document.createTreeWalker(npBtns[nb], NodeFilter.SHOW_TEXT);
+      var node;
+      while ((node = walker.nextNode())) {
+        if (node.nodeValue.indexOf('New Post') !== -1) {
+          node.nodeValue = node.nodeValue.replace('New Post', '\u00a0\u00a0\u00a0New Post');
+          npBtns[nb].dataset.bpNbsp = '1';
+          break;
+        }
+      }
+    }
     if (blogsBtn) {
       var readingLabel = findNavLabel('Reading List');
       var labelRect = readingLabel ? readingLabel.getBoundingClientRect() : null;
