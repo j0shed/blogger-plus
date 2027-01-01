@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.31
+// @version      1.9.32
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,12 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.32: visible drawer copy wins. Dump Jan 1 2027 shows
+// two drawer copies, hidden left -280 and visible left 70,
+// Public inserted into hidden copy, Blogs condensed from
+// hidden label. Nav finder picks max left visible label.
+// App Awards alert is private-use glyph in raw option text.
+//
 // v1.9.31: condensed metrics in structure dump, label rects,
 // drawer widths, hamburger attributes. No guessing.
 //
@@ -1043,7 +1049,7 @@
     var count = hay.match(/\((\d+)\)\s*$/) || hay.match(/\b(\d+)\s*(?:alert|notice|notification)/i);
     if (count) return count[1];
     if (/alert|notice|notification/i.test(hay)) return '!';
-    if (/[\uFFFD\u25A1]/.test(raw)) return '!';
+    if (/[\uFFFD\u25A1\uE000-\uF8FF]/.test(raw)) return '!';
     if (element && element.querySelector) {
       var badge = element.querySelector('[class*="badge" i], [class*="alert" i], [class*="notice" i]');
       if (badge) {
@@ -2098,12 +2104,12 @@
   function findNavLabel(text) {
     var labels = document.querySelectorAll('div.kurlme.DQGx6d[jsname="lOU1P"]');
     var best = null;
-    var bestWidth = -1;
+    var bestLeft = -Infinity;
     for (var i = 0; i < labels.length; i++) {
       if ((labels[i].textContent || '').trim() !== text) continue;
       var rect = labels[i].getBoundingClientRect();
-      if (rect.width > bestWidth) {
-        bestWidth = rect.width;
+      if (rect.width > 0 && rect.left > bestLeft) {
+        bestLeft = rect.left;
         best = labels[i];
       }
     }
@@ -2119,6 +2125,10 @@
     var menu = readingRow.parentElement;
 
     var existing = document.querySelector('.blogger-plus-public-menuitem');
+    if (existing && existing.getBoundingClientRect().left < 0) {
+      existing.remove();
+      existing = null;
+    }
     if (existing) {
       var origLabels = document.querySelectorAll('span.L8lkGc');
       for (var ol = 0; ol < origLabels.length; ol++) {
@@ -2369,7 +2379,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.31';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.32';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2396,7 +2406,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.31: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.32: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
