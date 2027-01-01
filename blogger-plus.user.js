@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.26
+// @version      1.9.27
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,13 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.27: B+ lower, plus right of logo. Blog panel starts
+// below header so hamburger and B+ stay in same spot while
+// list open, no duplicate B+. Blogs button shrinks to icon
+// in condensed drawer mode. App Awards doubled name and
+// alert box glyph cleaned, red alert badge shown.
+// Joshua screenshots Jan 1 2027.
+//
 // v1.9.26: B+ on main page next to hamburger confirmed,
 // Joshua Jan 1 2027. Native header logos hidden so B+ is the
 // one logo there, no duplicate printing.
@@ -359,9 +366,9 @@
     '  font-weight: 700 !important;',
     '}',
     '.blogger-plus-logo { width: 24px !important; height: 24px !important; flex: none !important; }',
-    '.blogger-plus-plus { color: #f57c00 !important; font-size: 20px !important; font-weight: 700 !important; flex: none !important; margin-left: -6px !important; }',
+    '.blogger-plus-plus { color: #f57c00 !important; font-size: 20px !important; font-weight: 700 !important; flex: none !important; margin-left: 2px !important; }',
     '#blogger-plus-header-logo {',
-    '  position: fixed !important; left: 60px !important; top: 14px !important;',
+    '  position: fixed !important; left: 64px !important; top: 20px !important;',
     '  z-index: 2147483647 !important; display: flex !important;',
     '  align-items: center !important; pointer-events: none !important;',
     '}',
@@ -487,6 +494,8 @@
     '#blogger-plus-blogs-btn .blogger-plus-blogs-chevron { flex: none !important; opacity: 0.6 !important; font-size: 12px !important; }',
     '#blogger-plus-blogs-btn .blogger-dark-blog-picker-icon, #blogger-plus-blogs-btn .blogger-dark-blog-picker-letter { width: 32px !important; height: 32px !important; border-radius: 8px !important; font-size: 15px !important; }',
     '#blogger-plus-blogs-btn .blogger-dark-blog-picker-icon img { width: 32px !important; height: 32px !important; }',
+    '#blogger-plus-blogs-btn.blogger-plus-condensed { width: 52px !important; padding: 6px !important; justify-content: center !important; }',
+    '#blogger-plus-blogs-btn.blogger-plus-condensed .blogger-plus-blogs-name, #blogger-plus-blogs-btn.blogger-plus-condensed .blogger-plus-blogs-chevron { display: none !important; }',
     '.blogger-plus-public-row {',
     '  display: flex !important; align-items: center !important; gap: 12px !important;',
     '  padding: 10px 16px !important; cursor: pointer !important;',
@@ -549,8 +558,8 @@
     '#blogger-dark-blog-picker-btn .blogger-dark-blog-picker-name { flex: 1 1 auto !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }',
     '#blogger-dark-blog-picker-btn .blogger-dark-blog-picker-chevron { flex: none !important; opacity: 0.7 !important; }',
     '#blogger-dark-blog-picker-panel {',
-    '  position: fixed !important; top: 0 !important; left: 0 !important; bottom: 0 !important;',
-    '  height: 100dvh !important; max-height: 100dvh !important;',
+    '  position: fixed !important; top: 64px !important; left: 0 !important; bottom: 0 !important;',
+    '  height: calc(100dvh - 64px) !important; max-height: calc(100dvh - 64px) !important;',
     '  width: 420px !important; max-width: 94vw !important;',
     '  display: none; flex-direction: column !important;',
     '  background-color: #ffffff !important; color: #202124 !important;',
@@ -999,6 +1008,8 @@
     name = name.replace(/[\uFFFD\u25A1]/g, '').replace(/\s+/g, ' ').trim();
     // Blogger DOM option text contains the name twice, for
     // example Syko NewsSyko News. Halve exact duplicates.
+    var repeat = name.match(/^(.+?)\s*\1$/);
+    if (repeat) name = repeat[1].trim();
     while (name.length > 1 && name.length % 2 === 0) {
       var half = name.length / 2;
       if (name.slice(0, half) === name.slice(half)) {
@@ -1607,19 +1618,6 @@
     count.textContent = '';
     count.title = 'Favicons learned ' + learnedCount + ' of ' + blogCount +
       ', blog IDs ' + numericCount;
-    var panelLogo = document.createElement('span');
-    panelLogo.className = 'blogger-plus-panel-logo';
-    var panelLogoImg = document.createElement('img');
-    panelLogoImg.className = 'blogger-plus-logo';
-    panelLogoImg.src = 'https://draft.blogger.com/favicon.ico';
-    panelLogoImg.alt = 'Blogger';
-    panelLogo.appendChild(panelLogoImg);
-    var panelPlus = document.createElement('span');
-    panelPlus.className = 'blogger-plus-plus';
-    panelPlus.textContent = '+';
-    panelPlus.setAttribute('aria-hidden', 'true');
-    panelLogo.appendChild(panelPlus);
-    title.appendChild(panelLogo);
     title.appendChild(count);
     header.appendChild(title);
     var closeBtn = document.createElement('button');
@@ -2317,7 +2315,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.26';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.27';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2344,7 +2342,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.26: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.27: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
@@ -2424,6 +2422,11 @@
     ensureHeaderLogo();
     ensureStatusPicker();
     ensureNotificationsBell();
+    if (blogsBtn) {
+      var drawerEl = document.querySelector('gm-raised-drawer, [aria-label="navigational drawer"]');
+      var drawerWidth = drawerEl ? drawerEl.getBoundingClientRect().width : 280;
+      blogsBtn.classList.toggle('blogger-plus-condensed', drawerWidth > 0 && drawerWidth < 140);
+    }
     movePublicMenuBelowReadingList();
     if (blogPickerBtn && blogPickerBtn.isConnected &&
         blogPickerPanel && blogPickerPanel.isConnected) {
