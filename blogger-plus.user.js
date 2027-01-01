@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.40
+// @version      1.9.41
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,9 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.41: New Post exact element div[jsname=UOx8F], top 106
+// overlapping Blogs button, margin-top 28. Jan 1 2027.
+//
 // v1.9.40: New Post by aria-label Create New Post, spacing
 // applied there. Footer flush confirmed Jan 1 2027.
 //
@@ -2483,14 +2486,15 @@
     // New Post spacing: a little air below Blogs button, less
     // dead space below New Post.
     var buttons = document.querySelectorAll(
-      'button, a, [aria-label="Create New Post"], [aria-label="New Post"]');
+      'button, a, [aria-label="Create New Post"], [aria-label="New Post"], ' +
+      'div[jsname="UOx8F"][role="button"]');
     for (var i = 0; i < buttons.length; i++) {
       var text = (buttons[i].textContent || '').replace(/\s+/g, ' ').trim();
-      if ((text.indexOf('NEW POST') !== -1 && text.length < 20) ||
+      if (((text.indexOf('NEW POST') !== -1 || text.indexOf('New Post') !== -1) && text.length < 20) ||
           /new post/i.test(buttons[i].getAttribute('aria-label') || '')) {
         var rect = buttons[i].getBoundingClientRect();
         if (rect.left < 0 || rect.width === 0) continue;
-        buttons[i].style.setProperty('margin-top', '18px', 'important');
+        buttons[i].style.setProperty('margin-top', '28px', 'important');
         buttons[i].style.setProperty('margin-bottom', '4px', 'important');
       }
     }
@@ -2561,7 +2565,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.40';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.41';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2588,7 +2592,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.40: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.41: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
