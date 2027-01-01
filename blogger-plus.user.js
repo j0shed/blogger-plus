@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.81
+// @version      1.9.82
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,9 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.82: help and policy hidden in CSS, no flash.
+// Joshua Jan 1 2027.
+//
 // v1.9.81: nbsp before New Post text.
 // Joshua Jan 1 2027.
 //
@@ -705,6 +708,7 @@
     '  border-radius: 0 24px 24px 0 !important;',
     '}',
     'span[role="menuitem"] a.Un8wMb { padding-left: 8px !important; }',
+    'a.NUK5Wd, .gb_v.gb_Ne { display: none !important; }',
     'div[jsname="UOx8F"][role="button"] { margin-left: -8px !important; margin-top: 0 !important; margin-bottom: 0 !important; gap: 12px !important; } a.FKF6mc { margin-left: -24px !important; } header div.gb_od[role="button"] { margin-left: -8px !important; }',
     '.blogger-plus-public-menuitem span.L8lkGc { font-size: 15px !important; font-weight: 400 !important; margin-left: 14px !important; }',
     '.blogger-plus-public-menuitem span.DPvwYc { font-size: 24px !important; }',
@@ -2857,7 +2861,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.81';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.82';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2884,7 +2888,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.81: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.82: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
