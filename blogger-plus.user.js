@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.68
+// @version      1.9.69
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,9 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.69: help menu and policy links hidden entirely.
+// Joshua Jan 1 2027.
+//
 // v1.9.68: help click intercepted, solid background.
 // Joshua Jan 1 2027.
 //
@@ -2648,60 +2651,17 @@
   function ensureHelpMenuLinks() {
     var footerLinks = document.querySelectorAll('a.NUK5Wd');
     for (var i = 0; i < footerLinks.length; i++) {
-      if (footerLinks[i].getBoundingClientRect().left >= 0) {
-        footerLinks[i].style.setProperty('display', 'none', 'important');
+      footerLinks[i].style.setProperty('display', 'none', 'important');
+    }
+    var panel = document.getElementById('blogger-plus-help-menu');
+    if (panel) panel.remove();
+    var candidates = document.querySelectorAll('div[role="button"]');
+    for (var h = 0; h < candidates.length; h++) {
+      var r = candidates[h].getBoundingClientRect();
+      if (r.top < 64 && r.left > window.innerWidth - 200 && r.left < window.innerWidth - 100 && r.width >= 40) {
+        candidates[h].style.setProperty('display', 'none', 'important');
       }
     }
-    var menus = document.querySelectorAll('div, ul');
-    for (var m = 0; m < menus.length; m++) {
-      var txt = (menus[m].textContent || '').trim();
-      if (txt.indexOf('Help') === -1 || txt.indexOf('Send feedback') === -1) continue;
-      var mr = menus[m].getBoundingClientRect();
-      if (mr.width < 150 || mr.width > 400 || mr.left < window.innerWidth - 500) continue;
-      if (menus[m].id === 'blogger-plus-help-menu') continue;
-      menus[m].style.setProperty('display', 'none', 'important');
-      if (document.getElementById('blogger-plus-help-menu')) return;
-      var panel = document.createElement('div');
-      panel.id = 'blogger-plus-help-menu';
-      var dark = document.documentElement.classList.contains('blogger-dark');
-      panel.style.cssText = 'position:fixed;right:16px;top:64px;z-index:2147483647;width:240px;border-radius:8px;padding:8px 0;box-shadow:0 4px 16px rgba(0,0,0,0.4);background:' + (dark ? '#2e2e2e' : '#ffffff') + ' !important;color:' + (dark ? '#e8e8e8' : '#202124') + ';';
-      var items = [
-        ['Help', 'https://support.google.com/blogger'],
-        ['Send feedback', null],
-        ['Terms of Service', 'https://draft.blogger.com/go/terms'],
-        ['Privacy', 'https://draft.blogger.com/go/privacy'],
-        ['Content Policy', 'https://draft.blogger.com/go/contentpolicy']
-      ];
-      items.forEach(function (item) {
-        var a = document.createElement('a');
-        a.textContent = item[0];
-        if (item[1]) { a.href = item[1]; a.target = '_blank'; a.rel = 'noopener'; }
-        a.style.cssText = 'display:block;padding:12px 20px;color:inherit !important;text-decoration:none;font-size:14px;cursor:pointer;';
-        a.addEventListener('mouseenter', function () { a.style.background = dark ? '#3a3a3a' : '#f1f3f4'; });
-        a.addEventListener('mouseleave', function () { a.style.background = 'transparent'; });
-        if (!item[1]) {
-          a.addEventListener('click', function () {
-            panel.remove();
-            var native = menus[m];
-            native.style.removeProperty('display');
-            var rows = native.querySelectorAll('*');
-            for (var r = 0; r < rows.length; r++) {
-              if ((rows[r].textContent || '').trim() === 'Send feedback') { rows[r].click(); break; }
-            }
-          });
-        }
-        panel.appendChild(a);
-      });
-      document.body.appendChild(panel);
-      setTimeout(function () {
-        document.addEventListener('click', function closeHelp(ev) {
-          if (!panel.contains(ev.target)) { panel.remove(); document.removeEventListener('click', closeHelp); }
-        });
-      }, 10);
-      return;
-    }
-    var existing = document.getElementById('blogger-plus-help-menu');
-    if (existing && !document.querySelector('div[style*="display: none"]')) existing.remove();
   }
 
   function ensureToolsButton() {
@@ -2822,7 +2782,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.68';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.69';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2849,7 +2809,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.68: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.69: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
