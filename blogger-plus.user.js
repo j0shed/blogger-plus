@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.14
+// @version      1.9.15
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,12 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.15: Notices moved to a proper notifications bell at
+// top right, Joshua Jan 1 2027. Bell button with count badge,
+// dropdown panel holding the notification content, original
+// Notices section hidden. Structure dump also reports Notices
+// ancestry for exact coding.
+//
 // v1.9.14: drawer structure diagnostic and generic element
 // mover. Public move failed three times by guessing row
 // structure, so the script now dumps the exact drawer coding
@@ -366,6 +372,48 @@
     '  font-size: 14px !important; border-radius: 0 24px 24px 0 !important;',
     '}',
     '.blogger-plus-public-row:hover { background-color: rgba(128, 128, 128, 0.15) !important; }',
+    '#blogger-plus-bell-btn {',
+    '  position: fixed !important; right: 168px !important; top: 12px !important;',
+    '  z-index: 2147483646 !important; cursor: pointer !important;',
+    '  width: 40px !important; height: 40px !important; border-radius: 50% !important;',
+    '  border: none !important; background-color: transparent !important;',
+    '  color: inherit !important; display: flex !important;',
+    '  align-items: center !important; justify-content: center !important;',
+    '}',
+    '#blogger-plus-bell-btn:hover { background-color: rgba(128, 128, 128, 0.18) !important; }',
+    '#blogger-plus-bell-badge {',
+    '  position: absolute !important; top: 2px !important; right: 2px !important;',
+    '  min-width: 18px !important; height: 18px !important; border-radius: 999px !important;',
+    '  background-color: #c5221f !important; color: #ffffff !important;',
+    '  font-size: 11px !important; font-weight: 700 !important;',
+    '  display: flex !important; align-items: center !important; justify-content: center !important;',
+    '  padding: 0 5px !important; box-sizing: border-box !important;',
+    '}',
+    '#blogger-plus-notices-panel {',
+    '  position: fixed !important; right: 16px !important; top: 64px !important;',
+    '  width: 420px !important; max-width: calc(100vw - 32px) !important;',
+    '  max-height: calc(100dvh - 96px) !important; overflow-y: auto !important;',
+    '  z-index: 2147483646 !important; display: none;',
+    '  background-color: #ffffff !important; color: #202124 !important;',
+    '  border: 1px solid #dadce0 !important; border-radius: 12px !important;',
+    '  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.32) !important;',
+    '  font-family: Roboto, Arial, sans-serif !important;',
+    '}',
+    'html.blogger-dark #blogger-plus-notices-panel { background-color: #242424 !important; color: #e8e8e8 !important; border-color: #333842 !important; }',
+    '#blogger-plus-notices-header {',
+    '  display: flex !important; align-items: center !important; gap: 12px !important;',
+    '  padding: 14px 16px !important; border-bottom: 1px solid rgba(128,128,128,0.3) !important;',
+    '  font-size: 16px !important; font-weight: 600 !important;',
+    '}',
+    '#blogger-plus-notices-close {',
+    '  margin-left: auto !important; cursor: pointer !important; font-size: 13px !important;',
+    '  background-color: transparent !important; color: inherit !important;',
+    '  border: 1px solid rgba(128,128,128,0.45) !important; border-radius: 8px !important;',
+    '  padding: 6px 12px !important;',
+    '}',
+    '#blogger-plus-notices-body { padding: 12px 16px 16px !important; font-size: 14px !important; line-height: 1.5 !important; }',
+    '#blogger-plus-notices-body a { color: #1a73e8 !important; }',
+    'html.blogger-dark #blogger-plus-notices-body a { color: #8ab4f8 !important; }',
     '#blogger-dark-blog-picker-btn {',
     '  width: 100% !important; box-sizing: border-box !important; text-align: left !important;',
     '  display: flex !important; align-items: center !important; gap: 10px !important;',
@@ -1669,6 +1717,11 @@
     ancestryOf(publicLabel).forEach(function (line, index) {
       lines.push('  ' + index + ' ' + line);
     });
+    var notices = findNoticesSection();
+    lines.push('Notices ancestry:');
+    ancestryOf(notices ? notices.section : null).forEach(function (line, index) {
+      lines.push('  ' + index + ' ' + line);
+    });
     lines.push('Reading List ancestry:');
     ancestryOf(readingLabel).forEach(function (line, index) {
       lines.push('  ' + index + ' ' + line);
@@ -1714,6 +1767,107 @@
       navigator.clipboard.writeText(text).then(show, show);
     } else {
       show();
+    }
+  }
+
+  var bellBtn = null;
+  var noticesPanel = null;
+  var noticesSignature = '';
+
+  function findNoticesSection() {
+    var all = document.querySelectorAll('div, section, span, h1, h2, h3');
+    var label = null;
+    var count = 0;
+    for (var i = 0; i < all.length; i++) {
+      var text = (all[i].textContent || '').replace(/\s+/g, ' ').trim();
+      var match = text.match(/^Notices \((\d+)\)$/);
+      if (match && all[i].children.length <= 3) {
+        label = all[i];
+        count = parseInt(match[1], 10);
+        break;
+      }
+    }
+    if (!label) return null;
+    // Walk up to the section container that also holds the
+    // notification banner text, without swallowing the posts list.
+    var section = label;
+    var node = label.parentElement;
+    for (var depth = 0; node && depth < 6; depth++) {
+      var nodeText = (node.textContent || '');
+      if (nodeText.length > 120 && nodeText.indexOf('Notices') !== -1 &&
+          node.querySelectorAll('a').length <= 6) {
+        section = node;
+      }
+      if (nodeText.length > 2500) break;
+      node = node.parentElement;
+    }
+    return { label: label, section: section, count: count };
+  }
+
+  function ensureNotificationsBell() {
+    if (!document.body) return;
+    var found = findNoticesSection();
+    if (!bellBtn || !bellBtn.isConnected) {
+      bellBtn = document.createElement('button');
+      bellBtn.id = 'blogger-plus-bell-btn';
+      bellBtn.type = 'button';
+      bellBtn.setAttribute('aria-label', 'Open notifications');
+      bellBtn.title = 'Notifications';
+      bellBtn.innerHTML =
+        '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' +
+        '<path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>' +
+        '<span id="blogger-plus-bell-badge" style="display:none"></span>';
+      bellBtn.addEventListener('click', function (event) {
+        event.stopPropagation();
+        ensureNotificationsBell();
+        if (!noticesPanel) return;
+        noticesPanel.style.display =
+          noticesPanel.style.display === 'block' ? 'none' : 'block';
+      });
+      document.body.appendChild(bellBtn);
+    }
+    if (!found) return;
+    var badge = bellBtn.querySelector('#blogger-plus-bell-badge');
+    if (badge) {
+      badge.textContent = String(found.count);
+      badge.style.display = found.count > 0 ? 'flex' : 'none';
+    }
+    bellBtn.setAttribute('aria-label',
+      'Open notifications, ' + found.count + ' notices');
+    var signature = found.count + '|' +
+      (found.section.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+    if (signature !== noticesSignature || !noticesPanel || !noticesPanel.isConnected) {
+      noticesSignature = signature;
+      if (noticesPanel) noticesPanel.remove();
+      noticesPanel = document.createElement('div');
+      noticesPanel.id = 'blogger-plus-notices-panel';
+      noticesPanel.setAttribute('role', 'dialog');
+      noticesPanel.setAttribute('aria-label', 'Notifications');
+      var header = document.createElement('div');
+      header.id = 'blogger-plus-notices-header';
+      var title = document.createElement('span');
+      title.textContent = 'Notifications';
+      header.appendChild(title);
+      var closeBtn = document.createElement('button');
+      closeBtn.id = 'blogger-plus-notices-close';
+      closeBtn.type = 'button';
+      closeBtn.textContent = 'Close notifications';
+      closeBtn.addEventListener('click', function () {
+        noticesPanel.style.display = 'none';
+      });
+      header.appendChild(closeBtn);
+      noticesPanel.appendChild(header);
+      var body = document.createElement('div');
+      body.id = 'blogger-plus-notices-body';
+      var clone = found.section.cloneNode(true);
+      clone.removeAttribute('id');
+      body.appendChild(clone);
+      noticesPanel.appendChild(body);
+      document.body.appendChild(noticesPanel);
+    }
+    // Hide the original Notices section in the page.
+    if (found.section && !found.section.closest('#blogger-plus-notices-panel')) {
+      found.section.style.setProperty('display', 'none', 'important');
     }
   }
 
@@ -1836,7 +1990,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.14';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.15';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -1863,7 +2017,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.14: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.15: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
@@ -1938,6 +2092,7 @@
   window.setInterval(function () {
     if (!document.body) return;
     ensureBlogsButton();
+    ensureNotificationsBell();
     movePublicMenuBelowReadingList();
     if (blogPickerBtn && blogPickerBtn.isConnected &&
         blogPickerPanel && blogPickerPanel.isConnected) {
