@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.36
+// @version      1.9.37
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,10 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.37: icon rail placement matches expanded nav icons,
+// 48px rows from Posts position, icons slide over on
+// condense. Joshua Jan 1 2027.
+//
 // v1.9.36: condensed icon rail, all section icons on side,
 // Joshua Jan 1 2027. Rail built from native nav rows, icon
 // glyph and link copied, tooltips name each section.
@@ -410,12 +414,12 @@
     '}',
     '.blogger-plus-panel-logo { display: inline-flex !important; align-items: center !important; }',
     '#blogger-plus-icon-rail {',
-    '  position: fixed !important; left: 8px !important; top: 124px !important;',
+    '  position: fixed !important; left: 16px !important; top: 173px !important;',
     '  z-index: 2147483645 !important; display: none; flex-direction: column !important;',
-    '  gap: 4px !important; width: 52px !important; align-items: center !important;',
+    '  gap: 0 !important; width: 44px !important; align-items: center !important;',
     '}',
     '.blogger-plus-rail-btn {',
-    '  width: 44px !important; height: 44px !important; border-radius: 50% !important;',
+    '  width: 44px !important; height: 48px !important; border-radius: 50% !important;',
     '  border: none !important; background: transparent !important;',
     '  color: inherit !important; cursor: pointer !important;',
     '  display: flex !important; align-items: center !important; justify-content: center !important;',
@@ -2511,7 +2515,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.36';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.37';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2538,7 +2542,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.36: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.37: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
