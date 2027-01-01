@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.4
+// @version      1.9.5
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,11 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.5: Blogs button moved to the top, just right of the
+// Blogger logo, showing the current blog name. Blogger's own
+// blog switcher is hidden. Confirmed working Jan 1 2027: the
+// big blog list opens from our button.
+//
 // v1.9.4: guaranteed visible Blogs button, fixed under the
 // header, controlled by this script alone. It does not depend on
 // Blogger's drawer, shadow tree, or labels. Clicking it builds
@@ -278,11 +283,16 @@
     '[aria-label="navigational drawer"] select { background-color: #ffffff !important; color: #202124 !important; }',
     'html.blogger-dark [aria-label="navigational drawer"] select { background-color: #242424 !important; color: #e8e8e8 !important; }',
     '#blogger-plus-blogs-btn {',
-    '  position: fixed !important; left: 16px !important; top: 72px !important;',
+    '  position: fixed !important; left: 96px !important; top: 12px !important;',
     '  z-index: 2147483646 !important; cursor: pointer !important;',
     '  background-color: #f57c00 !important; color: #ffffff !important;',
     '  border: none !important; border-radius: 999px !important;',
-    '  padding: 10px 18px !important; font-size: 15px !important; font-weight: 600 !important;',
+    '  padding: 8px 16px 8px 8px !important; font-size: 15px !important; font-weight: 600 !important;',
+    '  display: flex !important; align-items: center !important; gap: 10px !important;',
+    '  max-width: 380px !important; height: 40px !important; box-sizing: border-box !important;',
+    '#blogger-plus-blogs-btn .blogger-plus-blogs-name { overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }',
+    '#blogger-plus-blogs-btn .blogger-dark-blog-picker-icon, #blogger-plus-blogs-btn .blogger-dark-blog-picker-letter { width: 28px !important; height: 28px !important; border-radius: 7px !important; }',
+    '#blogger-plus-blogs-btn .blogger-dark-blog-picker-icon img { width: 28px !important; height: 28px !important; }',
     '  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35) !important;',
     '}',
     '#blogger-plus-blogs-btn:hover { background-color: #e65100 !important; }',
@@ -1067,12 +1077,18 @@
         if (!options[f].disabled) { selected = options[f]; break; }
       }
     }
+    if (selected) {
+      currentBlogName = selected.text;
+    }
     var map;
     try {
       map = learnCurrentBlog(selected);
     } catch (e) {
       map = {};
     }
+    if (selected) currentBlogHost = hostForOption(selected, map);
+    hideNativeBlogSwitcher(sel);
+    renderBlogsButton();
     var signature = options.length + '|' + (selected ? selected.value : '') +
       '|' + (selected ? selected.text : '');
     if (blogPickerBtn && blogPickerBtn.isConnected &&
@@ -1131,6 +1147,9 @@
       }
     }
     renderBlogPickerButton(selected, map);
+    // The top Blogs button is the visible control now. Keep the
+    // drawer button in the DOM for panel logic, but hidden.
+    try { blogPickerBtn.style.setProperty('display', 'none', 'important'); } catch (e) {}
 
     blogPickerPanel = document.createElement('div');
     blogPickerPanel.id = 'blogger-dark-blog-picker-panel';
@@ -1310,6 +1329,42 @@
   }
 
   var blogsBtn = null;
+  var currentBlogName = '';
+  var currentBlogHost = '';
+
+  function renderBlogsButton() {
+    if (!blogsBtn) return;
+    var label = currentBlogName ? 'Blogs: ' + currentBlogName : 'Blogs';
+    var signature = label + '|' + currentBlogHost;
+    if (blogsBtn.dataset.signature === signature) return;
+    blogsBtn.dataset.signature = signature;
+    blogsBtn.textContent = '';
+    if (currentBlogName) {
+      blogsBtn.appendChild(makeBlogIcon(currentBlogName, currentBlogHost));
+    }
+    var nameSpan = document.createElement('span');
+    nameSpan.className = 'blogger-plus-blogs-name';
+    nameSpan.textContent = label;
+    blogsBtn.appendChild(nameSpan);
+    blogsBtn.setAttribute('aria-label',
+      'Open blog list, current blog ' + (currentBlogName || 'unknown'));
+  }
+
+  function hideNativeBlogSwitcher(control) {
+    var sel = control || findBlogControl();
+    if (!sel) return;
+    try {
+      sel.style.setProperty('display', 'none', 'important');
+      sel.style.setProperty('visibility', 'hidden', 'important');
+      sel.style.setProperty('position', 'absolute', 'important');
+      sel.style.setProperty('width', '1px', 'important');
+      sel.style.setProperty('height', '1px', 'important');
+      sel.style.setProperty('opacity', '0', 'important');
+      sel.style.setProperty('pointer-events', 'none', 'important');
+    } catch (e) {
+      // Inline hiding failed. Native switcher stays visible.
+    }
+  }
 
   function ensureBlogsButton() {
     if (!document.body) return;
@@ -1319,7 +1374,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.4';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.5';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       buildBlogPicker();
@@ -1342,12 +1397,13 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.4: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.5: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
     });
     document.body.appendChild(blogsBtn);
+    renderBlogsButton();
   }
 
   function apply() {
@@ -1416,6 +1472,10 @@
   window.setInterval(function () {
     if (!document.body) return;
     ensureBlogsButton();
+    if (blogPickerBtn && blogPickerBtn.isConnected &&
+        blogPickerPanel && blogPickerPanel.isConnected) {
+      hideNativeBlogSwitcher();
+    }
     if (!blogPickerBtn || !blogPickerBtn.isConnected ||
         !blogPickerPanel || !blogPickerPanel.isConnected) {
       buildBlogPicker();
