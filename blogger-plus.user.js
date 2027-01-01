@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.0
+// @version      1.9.1
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,19 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.1: proper picker fix. Blogger's blog switcher was not
+// found by document selectors on the live page, so the native
+// small popup stayed and dark mode made its background
+// transparent. The finder now searches open shadow roots too,
+// because a document selector cannot cross a shadow boundary.
+// The custom button is placed in the document drawer so its
+// styles apply even when the native control lives in a shadow
+// tree. If the custom list still cannot build, Chrome's
+// customizable select styles the native picker big and opaque
+// in both modes, and a small diagnostic bar reports what was
+// found. Native select and option backgrounds are explicit,
+// never transparent.
+//
 // v1.9.0: blog list full reformat, bigger panel, rows, icons and
 // text in light and dark mode both. Picker build is guaranteed:
 // the old debounced rebuild could be starved by Blogger's constant
@@ -185,6 +198,30 @@
     // display height, 520px wide, with search at the top and its
     // own scroll. Labels say exactly what happens: Close blog list,
     // Search blogs.
+    // Native select and its options must never be transparent.
+    // The universal transparent rule above otherwise wins and the
+    // native popup shows the sidebar through it, unreadable.
+    'html.blogger-dark body select, html.blogger-dark body option { background-color: #242424 !important; color: #e8e8e8 !important; color-scheme: dark !important; }',
+    'body select, body option { color-scheme: light; }',
+    // Chrome customizable select, progressive enhancement: if the
+    // custom list cannot build, the native picker is still big,
+    // opaque and readable in both modes. Both the select and its
+    // picker must opt in, per Chrome guidance.
+    '@supports (appearance: base-select) {',
+    '  select[aria-label="Blog Selection"], [aria-label="navigational drawer"] select,',
+    '  select[aria-label="Blog Selection"]::picker(select), [aria-label="navigational drawer"] select::picker(select) { appearance: base-select; }',
+    '  select[aria-label="Blog Selection"]::picker(select), [aria-label="navigational drawer"] select::picker(select) {',
+    '    width: 560px; max-width: 94vw; max-height: 92dvh; padding: 8px;',
+    '    background-color: #ffffff; color: #202124; border: 1px solid #dadce0; border-radius: 12px;',
+    '    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.28);',
+    '  }',
+    '  html.blogger-dark select[aria-label="Blog Selection"]::picker(select), html.blogger-dark [aria-label="navigational drawer"] select::picker(select) {',
+    '    background-color: #1f1f1f; color: #e8e8e8; border-color: #333842;',
+    '  }',
+    '  select[aria-label="Blog Selection"] option, [aria-label="navigational drawer"] select option {',
+    '    padding: 14px 12px; font-size: 17px; line-height: 1.35; border-radius: 10px;',
+    '  }',
+    '}',
     // If the custom list cannot build for some reason, the native
     // select must still be readable in both modes, never dark text
     // on a dark background.
@@ -542,21 +579,68 @@
     }
   }
 
-  // Find the Blog Selection control without relying on one hook.
-  // Jan 1 2027 screenshots showed the native list still in place,
-  // so the single aria-label selector was not enough on that page.
-  // Try, in order: the aria-label, a select in the navigational
-  // drawer, any select whose options include New Blog..., and a
-  // listbox in the drawer with option children.
-  function findBlogControl() {
-    var byLabel = document.querySelector('[aria-label="Blog Selection"]');
-    if (byLabel && getBlogOptions(byLabel).length) return byLabel;
-    var drawer = document.querySelector('[aria-label="navigational drawer"]');
-    if (drawer) {
-      var drawerSelect = drawer.querySelector('select');
-      if (drawerSelect && getBlogOptions(drawerSelect).length) return drawerSelect;
+  // A document selector cannot cross a shadow boundary. Blogger
+  // is a component app, and on the live page the blog switcher
+  // was not found from the document at all, which left the native
+  // small popup in place. Search open shadow roots too.
+  function collectRoots() {
+    var roots = [document];
+    var seen = [];
+    function walk(root) {
+      var els;
+      try { els = root.querySelectorAll('*'); } catch (e) { return; }
+      for (var i = 0; i < els.length; i++) {
+        var sr = null;
+        try { sr = els[i].shadowRoot; } catch (e2) { sr = null; }
+        if (sr && seen.indexOf(sr) === -1) {
+          seen.push(sr);
+          roots.push(sr);
+          walk(sr);
+        }
+      }
     }
-    var selects = document.querySelectorAll('select');
+    walk(document);
+    return roots;
+  }
+
+  function deepQueryAll(selector) {
+    var roots = collectRoots();
+    var out = [];
+    for (var i = 0; i < roots.length; i++) {
+      try {
+        var found = roots[i].querySelectorAll(selector);
+        for (var j = 0; j < found.length; j++) {
+          if (out.indexOf(found[j]) === -1) out.push(found[j]);
+        }
+      } catch (e) {
+        // Skip a root that rejects the selector.
+      }
+    }
+    return out;
+  }
+
+  function deepQuery(selector) {
+    var all = deepQueryAll(selector);
+    return all.length ? all[0] : null;
+  }
+
+  var lastPickerDiagnostic = '';
+
+  // Find the Blog Selection control without relying on one hook.
+  // Try, in order, across document and open shadow roots: the
+  // aria-label, a select in the navigational drawer, any select
+  // whose options include New Blog..., and a drawer listbox.
+  function findBlogControl() {
+    var byLabel = deepQuery('[aria-label="Blog Selection"]');
+    if (byLabel && getBlogOptions(byLabel).length) return byLabel;
+    var drawer = deepQuery('[aria-label="navigational drawer"]');
+    if (drawer) {
+      var drawerSelects = drawer.querySelectorAll('select');
+      for (var d = 0; d < drawerSelects.length; d++) {
+        if (getBlogOptions(drawerSelects[d]).length) return drawerSelects[d];
+      }
+    }
+    var selects = deepQueryAll('select');
     for (var i = 0; i < selects.length; i++) {
       var opts = getBlogOptions(selects[i]);
       for (var j = 0; j < opts.length; j++) {
@@ -567,6 +651,10 @@
       var listbox = drawer.querySelector('[role="listbox"]');
       if (listbox && getBlogOptions(listbox).length) return listbox;
     }
+    lastPickerDiagnostic = 'label:' + (byLabel ? byLabel.tagName : 'none') +
+      ' drawer:' + (drawer ? 'yes' : 'no') +
+      ' selects:' + selects.length +
+      ' roots:' + collectRoots().length;
     return byLabel || null;
   }
 
@@ -902,7 +990,26 @@
         openBlogPicker();
       }
     });
-    if (sel.parentNode) sel.parentNode.insertBefore(blogPickerBtn, sel.nextSibling);
+    // Place the button where document styles apply. If the native
+    // control lives in a shadow tree, a button beside it would be
+    // unstyled, so put the button in the document drawer instead.
+    var selRoot = null;
+    try { selRoot = sel.getRootNode(); } catch (e) { selRoot = document; }
+    if (selRoot === document && sel.parentNode) {
+      sel.parentNode.insertBefore(blogPickerBtn, sel.nextSibling);
+    } else {
+      var docDrawer = document.querySelector('[aria-label="navigational drawer"]');
+      if (docDrawer) {
+        docDrawer.insertBefore(blogPickerBtn, docDrawer.firstChild);
+      } else if (document.body) {
+        blogPickerBtn.style.setProperty('position', 'fixed', 'important');
+        blogPickerBtn.style.setProperty('left', '16px', 'important');
+        blogPickerBtn.style.setProperty('top', '72px', 'important');
+        blogPickerBtn.style.setProperty('width', '300px', 'important');
+        blogPickerBtn.style.setProperty('z-index', '2147483646', 'important');
+        document.body.appendChild(blogPickerBtn);
+      }
+    }
     renderBlogPickerButton(selected, map);
 
     blogPickerPanel = document.createElement('div');
@@ -1143,11 +1250,29 @@
   // and can remove our button when it re-renders the drawer. If
   // the big list button or panel is missing, build it. This is
   // what guarantees the list in both colour modes.
+  var pickerWatchdogTicks = 0;
   window.setInterval(function () {
     if (!document.body) return;
     if (!blogPickerBtn || !blogPickerBtn.isConnected ||
         !blogPickerPanel || !blogPickerPanel.isConnected) {
       buildBlogPicker();
+      pickerWatchdogTicks++;
+      // After about 5 seconds with no big list, say what was
+      // found, in the page, instead of failing silently.
+      if (pickerWatchdogTicks === 5 &&
+          (!blogPickerBtn || !blogPickerBtn.isConnected)) {
+        var bar = document.createElement('div');
+        bar.id = 'blogger-plus-diagnostic';
+        bar.textContent = 'Blogger Plus: blog list not built. ' +
+          (lastPickerDiagnostic || 'no diagnostic') +
+          '. Screenshot this bar.';
+        bar.style.cssText = 'position:fixed;left:16px;bottom:72px;z-index:2147483647;' +
+          'background:#202124;color:#ffffff;padding:10px 14px;border-radius:8px;' +
+          'font:14px Roboto,Arial,sans-serif;max-width:420px;cursor:pointer;';
+        bar.title = 'Click to close';
+        bar.addEventListener('click', function () { bar.remove(); });
+        document.body.appendChild(bar);
+      }
     }
   }, 1000);
 })();
