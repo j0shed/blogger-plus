@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.75
+// @version      1.9.76
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,9 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.76: sidebar icons left under hamburger.
+// Joshua Jan 1 2027.
+//
 // v1.9.75: polish alignment removed, blog name gap.
 // Joshua Jan 1 2027.
 //
@@ -686,6 +689,7 @@
     '  font-size: 14px !important; font-weight: 400 !important;',
     '  border-radius: 0 24px 24px 0 !important;',
     '}',
+    'span[role="menuitem"] a.Un8wMb { padding-left: 8px !important; }',
     '.blogger-plus-public-menuitem span.L8lkGc { font-size: 15px !important; font-weight: 400 !important; margin-left: 14px !important; }',
     '.blogger-plus-public-menuitem span.DPvwYc { font-size: 24px !important; }',
     '.blogger-plus-public-row:hover { background-color: rgba(128, 128, 128, 0.15) !important; }',
@@ -2837,7 +2841,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.75';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.76';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2864,7 +2868,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.75: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.76: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
