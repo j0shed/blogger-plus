@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.13
+// @version      1.9.14
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,14 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.14: drawer structure diagnostic and generic element
+// mover. Public move failed three times by guessing row
+// structure, so the script now dumps the exact drawer coding
+// from the page: tag, classes, jsname, role, text, ancestry.
+// Copy drawer structure button in the blog list panel, or
+// Shift-click the Blogs button. Generic mover registry below
+// is where future element moves go, one entry each.
+//
 // v1.9.13: Public row visual order forced after Reading List.
 // DOM order alone did not move it on Joshua's page, so the
 // drawer uses flex ordering. The move also runs every watchdog
@@ -1416,6 +1424,12 @@
     closeBtn.textContent = 'Close blog list';
     closeBtn.addEventListener('click', closeBlogPicker);
     header.appendChild(closeBtn);
+    var copyBtn = document.createElement('button');
+    copyBtn.id = 'blogger-dark-blog-picker-close';
+    copyBtn.type = 'button';
+    copyBtn.textContent = 'Copy drawer structure';
+    copyBtn.addEventListener('click', copyDrawerStructure);
+    header.appendChild(copyBtn);
     blogPickerPanel.appendChild(header);
 
     blogPickerSearch = document.createElement('input');
@@ -1609,6 +1623,100 @@
       'Open blog list, current blog ' + (currentBlogName || 'unknown'));
   }
 
+  // Generic element mover registry. Each entry moves a source
+  // element relative to a target element. Future moves add one
+  // entry here instead of new guessing code.
+  var ELEMENT_MOVES = [
+    {
+      name: 'Public below Reading List',
+      sourceText: 'Public',
+      sourceSelector: 'span.L8lkGc',
+      targetSelector: 'div.kurlme.DQGx6d[jsname="lOU1P"]',
+      position: 'after'
+    }
+  ];
+
+  function describeElement(el) {
+    if (!el) return 'none';
+    var text = (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    return el.tagName.toLowerCase() +
+      (el.className && typeof el.className === 'string' ? '.' + el.className.split(/\s+/).join('.') : '') +
+      (el.getAttribute && el.getAttribute('jsname') ? '[jsname=' + el.getAttribute('jsname') + ']' : '') +
+      (el.getAttribute && el.getAttribute('role') ? '[role=' + el.getAttribute('role') + ']' : '') +
+      (text ? ' "' + text + '"' : '');
+  }
+
+  function ancestryOf(el) {
+    var chain = [];
+    var node = el;
+    while (node && node !== document.body && chain.length < 10) {
+      chain.push(describeElement(node));
+      node = node.parentElement;
+    }
+    return chain;
+  }
+
+  function dumpDrawerStructure() {
+    var lines = [];
+    lines.push('Blogger Plus drawer structure ' + window.location.pathname);
+    var publicLabel = null;
+    var labels = document.querySelectorAll('span.L8lkGc');
+    for (var i = 0; i < labels.length; i++) {
+      if ((labels[i].textContent || '').trim() === 'Public') publicLabel = labels[i];
+    }
+    var readingLabel = document.querySelector('div.kurlme.DQGx6d[jsname="lOU1P"]');
+    lines.push('Public ancestry:');
+    ancestryOf(publicLabel).forEach(function (line, index) {
+      lines.push('  ' + index + ' ' + line);
+    });
+    lines.push('Reading List ancestry:');
+    ancestryOf(readingLabel).forEach(function (line, index) {
+      lines.push('  ' + index + ' ' + line);
+    });
+    var moved = document.querySelector('.blogger-plus-public-row');
+    lines.push('Moved Public row ancestry:');
+    ancestryOf(moved).forEach(function (line, index) {
+      lines.push('  ' + index + ' ' + line);
+    });
+    if (readingLabel) {
+      var root = readingLabel;
+      for (var up = 0; up < 5 && root.parentElement; up++) root = root.parentElement;
+      lines.push('Drawer tree from ' + describeElement(root) + ':');
+      (function walk(node, depth) {
+        if (depth > 6 || lines.length > 220) return;
+        lines.push(new Array(depth + 1).join('  ') + describeElement(node) +
+          ' children=' + node.children.length +
+          ' display=' + window.getComputedStyle(node).display +
+          ' order=' + window.getComputedStyle(node).order);
+        for (var c = 0; c < node.children.length; c++) walk(node.children[c], depth + 1);
+      })(root, 0);
+    }
+    return lines.join('\n');
+  }
+
+  function copyDrawerStructure() {
+    var text = dumpDrawerStructure();
+    function show() {
+      var bar = document.getElementById('blogger-plus-diagnostic');
+      if (!bar) {
+        bar = document.createElement('textarea');
+        bar.id = 'blogger-plus-diagnostic';
+        bar.style.cssText = 'position:fixed;left:16px;bottom:72px;z-index:2147483647;' +
+          'width:min(640px,92vw);height:320px;background:#202124;color:#ffffff;' +
+          'padding:10px;border-radius:8px;font:12px monospace;';
+        document.body.appendChild(bar);
+      }
+      bar.value = text;
+      bar.focus();
+      bar.select();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(show, show);
+    } else {
+      show();
+    }
+  }
+
   function movePublicMenuBelowReadingList() {
     var readingLabel = document.querySelector('div.kurlme.DQGx6d[jsname="lOU1P"]');
     if (!readingLabel) return;
@@ -1728,9 +1836,13 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.13';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.14';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
+      if (event.shiftKey) {
+        copyDrawerStructure();
+        return;
+      }
       buildBlogPicker();
       if (blogPickerPanel && blogPickerPanel.isConnected) {
         if (blogPickerPanel.style.display !== 'none' &&
@@ -1751,7 +1863,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.13: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.14: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
