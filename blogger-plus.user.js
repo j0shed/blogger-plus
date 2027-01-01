@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.8.1
+// @version      1.9.0
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,13 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.0: blog list full reformat, bigger panel, rows, icons and
+// text in light and dark mode both. Picker build is guaranteed:
+// the old debounced rebuild could be starved by Blogger's constant
+// page changes, leaving the native small list in place while the
+// toggle worked. Rebuilds are throttled now, never reset, and a
+// watchdog rebuilds the list if Blogger removes it.
+//
 // v1.8.1: public release as Blogger Plus. Auto-update address
 // added, so script
 // managers can update the script from the repository. Installs
@@ -187,8 +194,8 @@
     '  width: 100% !important; box-sizing: border-box !important; text-align: left !important;',
     '  display: flex !important; align-items: center !important; gap: 10px !important;',
     '  background-color: #ffffff !important; color: #202124 !important;',
-    '  padding: 10px 12px !important; border: 1px solid #dadce0 !important; border-radius: 8px !important;',
-    '  cursor: pointer !important; font-size: 15px !important;',
+    '  padding: 12px 14px !important; border: 1px solid #dadce0 !important; border-radius: 10px !important;',
+    '  cursor: pointer !important; font-size: 16px !important; font-weight: 500 !important;',
     '}',
     '#blogger-dark-blog-picker-btn:hover { background-color: #f1f3f4 !important; }',
     'html.blogger-dark #blogger-dark-blog-picker-btn { background-color: #242424 !important; color: #e8e8e8 !important; border-color: #333842 !important; }',
@@ -198,7 +205,7 @@
     '#blogger-dark-blog-picker-panel {',
     '  position: fixed !important; top: 0 !important; left: 0 !important; bottom: 0 !important;',
     '  height: 100dvh !important; max-height: 100dvh !important;',
-    '  width: 520px !important; max-width: 94vw !important;',
+    '  width: 640px !important; max-width: 94vw !important;',
     '  display: none; flex-direction: column !important;',
     '  background-color: #ffffff !important; color: #202124 !important;',
     '  border-right: 1px solid #dadce0 !important; padding: 0 !important;',
@@ -212,7 +219,7 @@
     '  display: flex !important; align-items: center !important; gap: 12px !important;',
     '  padding: 16px 16px 8px !important; flex: none !important;',
     '}',
-    '#blogger-dark-blog-picker-title { flex: 1 1 auto !important; font-size: 20px !important; font-weight: 500 !important; }',
+    '#blogger-dark-blog-picker-title { flex: 1 1 auto !important; font-size: 22px !important; font-weight: 600 !important; }',
     '#blogger-dark-blog-picker-count { font-size: 13px !important; color: #5f6368 !important; font-weight: 400 !important; }',
     'html.blogger-dark #blogger-dark-blog-picker-count { color: #9a9a9a !important; }',
     '#blogger-dark-blog-picker-close {',
@@ -225,7 +232,7 @@
     'html.blogger-dark #blogger-dark-blog-picker-close:hover { background-color: #333333 !important; }',
     '#blogger-dark-blog-picker-search {',
     '  flex: none !important; margin: 8px 16px 12px !important; box-sizing: border-box !important;',
-    '  font-size: 16px !important; padding: 12px 14px !important;',
+    '  font-size: 17px !important; padding: 14px 16px !important;',
     '  background-color: #ffffff !important; color: #202124 !important;',
     '  border: 1px solid #dadce0 !important; border-radius: 8px !important; outline: none !important;',
     '}',
@@ -233,36 +240,38 @@
     'html.blogger-dark #blogger-dark-blog-picker-search { background-color: #242424 !important; color: #e8e8e8 !important; border-color: #333842 !important; }',
     '#blogger-dark-blog-picker-list { flex: 1 1 auto !important; overflow-y: auto !important; overflow-x: hidden !important; padding: 0 8px 16px !important; }',
     '#blogger-dark-blog-picker-panel .blogger-dark-blog-picker-heading {',
-    '  color: #5f6368 !important; padding: 16px 12px 6px !important;',
-    '  font-size: 12px !important; font-weight: 500 !important; letter-spacing: 0.08em !important; text-transform: uppercase !important;',
+    '  color: #5f6368 !important; padding: 20px 12px 8px !important;',
+    '  font-size: 13px !important; font-weight: 600 !important; letter-spacing: 0.08em !important; text-transform: uppercase !important;',
     '}',
     'html.blogger-dark #blogger-dark-blog-picker-panel .blogger-dark-blog-picker-heading { color: #9a9a9a !important; }',
     '#blogger-dark-blog-picker-panel .blogger-dark-blog-picker-option {',
-    '  display: flex !important; align-items: center !important; gap: 14px !important;',
-    '  padding: 10px 12px !important; cursor: pointer !important; border-radius: 10px !important;',
+    '  display: flex !important; align-items: center !important; gap: 16px !important;',
+    '  padding: 14px 12px !important; cursor: pointer !important; border-radius: 12px !important; min-height: 68px !important; box-sizing: border-box !important;',
     '  color: #202124 !important;',
     '}',
     '#blogger-dark-blog-picker-panel .blogger-dark-blog-picker-option:hover { background-color: #f1f3f4 !important; }',
     '#blogger-dark-blog-picker-panel .blogger-dark-blog-picker-option.blogger-dark-blog-picker-active { background-color: #e8f0fe !important; outline: 2px solid #1a73e8 !important; outline-offset: -2px !important; }',
-    '#blogger-dark-blog-picker-panel .blogger-dark-blog-picker-option.blogger-dark-blog-picker-selected { background-color: #e8f0fe !important; }',
+    '#blogger-dark-blog-picker-panel .blogger-dark-blog-picker-option.blogger-dark-blog-picker-selected { background-color: #d3e3fd !important; outline: 2px solid #1a73e8 !important; outline-offset: -2px !important; }',
     'html.blogger-dark #blogger-dark-blog-picker-panel .blogger-dark-blog-picker-option { color: #e8e8e8 !important; }',
     'html.blogger-dark #blogger-dark-blog-picker-panel .blogger-dark-blog-picker-option:hover { background-color: #2a2a2a !important; }',
     'html.blogger-dark #blogger-dark-blog-picker-panel .blogger-dark-blog-picker-option.blogger-dark-blog-picker-active { background-color: #2e2e2e !important; outline-color: #8ab4f8 !important; }',
-    'html.blogger-dark #blogger-dark-blog-picker-panel .blogger-dark-blog-picker-option.blogger-dark-blog-picker-selected { background-color: #2e2e2e !important; }',
+    'html.blogger-dark #blogger-dark-blog-picker-panel .blogger-dark-blog-picker-option.blogger-dark-blog-picker-selected { background-color: #3a3a3a !important; outline: 2px solid #8ab4f8 !important; outline-offset: -2px !important; }',
     '.blogger-dark-blog-picker-icon {',
     '  position: relative !important; flex: none !important;',
-    '  width: 32px !important; height: 32px !important; border-radius: 8px !important; overflow: hidden !important;',
+    '  width: 40px !important; height: 40px !important; border-radius: 10px !important; overflow: hidden !important;',
     '  display: flex !important; align-items: center !important; justify-content: center !important;',
     '}',
-    '.blogger-dark-blog-picker-icon img { width: 32px !important; height: 32px !important; display: block !important; object-fit: contain !important; background-color: #ffffff !important; }',
+    '.blogger-dark-blog-picker-icon img { position: absolute !important; left: 0 !important; top: 0 !important; width: 40px !important; height: 40px !important; display: block !important; object-fit: contain !important; background-color: #ffffff !important; }',
+    '#blogger-dark-blog-picker-btn .blogger-dark-blog-picker-icon, #blogger-dark-blog-picker-btn .blogger-dark-blog-picker-letter { width: 36px !important; height: 36px !important; }',
+    '#blogger-dark-blog-picker-btn .blogger-dark-blog-picker-icon img { width: 36px !important; height: 36px !important; }',
     '.blogger-dark-blog-picker-letter {',
-    '  width: 32px !important; height: 32px !important; border-radius: 8px !important;',
+    '  width: 40px !important; height: 40px !important; border-radius: 10px !important;',
     '  display: flex !important; align-items: center !important; justify-content: center !important;',
-    '  color: #ffffff !important; font-size: 16px !important; font-weight: 500 !important;',
+    '  color: #ffffff !important; font-size: 18px !important; font-weight: 600 !important;',
     '}',
     '#blogger-dark-blog-picker-panel .blogger-dark-blog-picker-text { flex: 1 1 auto !important; min-width: 0 !important; }',
-    '#blogger-dark-blog-picker-panel .blogger-dark-blog-picker-blog-name { font-size: 16px !important; line-height: 1.3 !important; overflow-wrap: anywhere !important; }',
-    '#blogger-dark-blog-picker-panel .blogger-dark-blog-picker-host { font-size: 13px !important; line-height: 1.3 !important; color: #5f6368 !important; overflow-wrap: anywhere !important; }',
+    '#blogger-dark-blog-picker-panel .blogger-dark-blog-picker-blog-name { font-size: 17px !important; font-weight: 500 !important; line-height: 1.35 !important; overflow-wrap: anywhere !important; }',
+    '#blogger-dark-blog-picker-panel .blogger-dark-blog-picker-host { font-size: 14px !important; line-height: 1.35 !important; color: #5f6368 !important; overflow-wrap: anywhere !important; }',
     'html.blogger-dark #blogger-dark-blog-picker-panel .blogger-dark-blog-picker-host { color: #9a9a9a !important; }',
     '#blogger-dark-blog-picker-panel .blogger-dark-blog-picker-check { flex: none !important; font-size: 20px !important; color: #1a73e8 !important; }',
     'html.blogger-dark #blogger-dark-blog-picker-panel .blogger-dark-blog-picker-check { color: #8ab4f8 !important; }',
@@ -1015,8 +1024,13 @@
   }
 
   function scheduleFix() {
-    if (fixTimer) clearTimeout(fixTimer);
+    // Throttle, do not debounce. The old version reset this timer
+    // on every Blogger page change, and Blogger changes the page
+    // constantly, so the blog list build could be starved forever
+    // while the toggle, which runs immediately, worked fine.
+    if (fixTimer) return;
     fixTimer = setTimeout(function () {
+      fixTimer = null;
       fixDarkText(document);
       fixHeader();
       fixDialogBackgrounds();
@@ -1123,4 +1137,17 @@
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', apply);
   }
+  window.addEventListener('load', apply);
+
+  // Watchdog: Blogger renders the blog switcher after page load
+  // and can remove our button when it re-renders the drawer. If
+  // the big list button or panel is missing, build it. This is
+  // what guarantees the list in both colour modes.
+  window.setInterval(function () {
+    if (!document.body) return;
+    if (!blogPickerBtn || !blogPickerBtn.isConnected ||
+        !blogPickerPanel || !blogPickerPanel.isConnected) {
+      buildBlogPicker();
+    }
+  }, 1000);
 })();
