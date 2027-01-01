@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.48
+// @version      1.9.49
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,10 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.49: New Post and View blog nudges, footer down a line,
+// search button backgrounds match, narrow search collapses,
+// top icons into tool menu. Joshua Jan 1 2027.
+//
 // v1.9.48: sidebar scroll off, View blog left, New Post text
 // right buffer cut, Blogs button footer line not box.
 // Joshua Jan 1 2027.
@@ -586,6 +590,16 @@
     '#blogger-plus-blogs-btn .blogger-dark-blog-picker-icon, #blogger-plus-blogs-btn .blogger-dark-blog-picker-letter { width: 32px !important; height: 32px !important; border-radius: 8px !important; font-size: 15px !important; }',
     '#blogger-plus-blogs-btn .blogger-dark-blog-picker-icon img { width: 32px !important; height: 32px !important; }',
     '#blogger-plus-blogs-btn { padding-left: 8px !important; left: 0 !important; bottom: 0 !important; width: 280px !important; border: none !important; border-top: 1px solid rgba(128,128,128,0.35) !important; border-radius: 0 !important; box-shadow: none !important; }',
+    'header [role="combobox"], header form, header input { max-width: calc(100vw - 560px) !important; }',
+    'html.blogger-dark header button, html.blogger-dark header [role="button"] { background-color: transparent !important; }',
+    '@media (max-width: 900px) {',
+    '  header [role="combobox"] input, header form input { display: none !important; }',
+    '  #blogger-plus-toggle, #blogger-plus-bell { display: none !important; }',
+    '}',
+    '#blogger-plus-tools-btn { display: none; }',
+    '@media (max-width: 900px) {',
+    '  #blogger-plus-tools-btn { display: flex !important; position: fixed !important; right: 124px !important; top: 12px !important; z-index: 2147483646 !important; width: 40px !important; height: 40px !important; border-radius: 50% !important; border: none !important; background: transparent !important; color: inherit !important; align-items: center !important; justify-content: center !important; cursor: pointer !important; font-size: 20px !important; }',
+    '}',
     'gm-raised-drawer, gm-raised-drawer > div { overflow: hidden !important; }',
     '#blogger-plus-blogs-btn.blogger-plus-condensed { width: 52px !important; left: 8px !important; padding: 6px !important; justify-content: center !important; }',
     '#blogger-plus-blogs-btn.blogger-plus-condensed .blogger-plus-blogs-name, #blogger-plus-blogs-btn.blogger-plus-condensed .blogger-plus-blogs-chevron { display: none !important; }',
@@ -2517,6 +2531,22 @@
     rail.style.setProperty('display', 'flex', 'important');
   }
 
+
+  function ensureToolsButton() {
+    if (!document.body || document.getElementById('blogger-plus-tools-btn')) return;
+    var btn = document.createElement('button');
+    btn.id = 'blogger-plus-tools-btn';
+    btn.type = 'button';
+    btn.textContent = '\u22ee';
+    btn.title = 'Tools';
+    btn.setAttribute('aria-label', 'Open tools menu');
+    btn.addEventListener('click', function () {
+      var toggle = document.getElementById('blogger-plus-toggle');
+      if (toggle) toggle.click();
+    });
+    document.body.appendChild(btn);
+  }
+
   function polishDrawer() {
     var headerButtons = document.querySelectorAll('header button, header [role="button"]');
     if (headerButtons.length) {
@@ -2527,7 +2557,7 @@
       var vlText = (allLinks[vl].textContent || '').replace(/\s+/g, ' ').trim();
       if (vlText.indexOf('View blog') !== -1 && vlText.length < 20 &&
           allLinks[vl].getBoundingClientRect().left >= 0) {
-        allLinks[vl].style.setProperty('margin-left', '-18px', 'important');
+        allLinks[vl].style.setProperty('margin-left', '-15px', 'important');
       }
     }
     // New Post spacing: a little air below Blogs button, less
@@ -2543,7 +2573,7 @@
         if (rect.left < 0 || rect.width === 0) continue;
         buttons[i].style.setProperty('margin-top', '8px', 'important');
         buttons[i].style.setProperty('margin-bottom', '-12px', 'important');
-        buttons[i].style.setProperty('padding-left', '12px', 'important');
+        buttons[i].style.setProperty('padding-left', '16px', 'important');
         buttons[i].style.setProperty('margin-left', '0', 'important');
       }
     }
@@ -2577,6 +2607,7 @@
         }
         parent.style.setProperty('padding-left', '40px', 'important');
         parent.style.setProperty('padding-bottom', '76px', 'important');
+        parent.style.setProperty('margin-top', '24px', 'important');
       }
       footerLinks.forEach(function (link) {
         link.style.setProperty('display', 'block', 'important');
@@ -2615,7 +2646,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.48';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.49';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2642,7 +2673,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.48: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.49: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
@@ -2723,6 +2754,7 @@
     ensureStatusPicker();
     ensureNotificationsBell();
     polishDrawer();
+    ensureToolsButton();
     if (blogsBtn) {
       var readingLabel = findNavLabel('Reading List');
       var labelRect = readingLabel ? readingLabel.getBoundingClientRect() : null;
