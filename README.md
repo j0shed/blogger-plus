@@ -8,7 +8,7 @@ Blogger has no built-in dark mode for its admin. This script adds one, follows y
 
 You need a userscript manager first, for example [Tampermonkey](https://www.tampermonkey.net/).
 
-Then install the script from Greasy Fork, search for "Blogger Plus", or install it directly from this repository:
+Then install the script from [Greasy Fork: Blogger Plus](https://greasyfork.org/en/scripts/614185-blogger-plus), or install it directly from this repository:
 
 [Install blogger-plus.user.js](https://raw.githubusercontent.com/j0shed/blogger-plus/main/blogger-plus.user.js)
 
