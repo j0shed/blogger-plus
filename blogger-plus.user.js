@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.7
+// @version      1.9.8
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,18 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.8: native cleanup and real favicons. Screenshot Jan 1
+// 2027 showed favicons 0 of 57 with IDs 57, so the redirect
+// fetch does not expose the blog address. Favicon learning now
+// uses each blog's public feed by ID,
+// blogger.com/feeds/<id>/posts/default?alt=json-in-script,
+// whose alternate link is the blog URL and whose icon is the
+// blog favicon. Panel and Blogs button restyled to feel native
+// to Blogger: surface colours, drawer width, smaller rows.
+// Duplicate header logo hidden, native blog name in the drawer
+// hidden with its wrapper, doubled names with stray glyphs
+// cleaned.
+//
 // v1.9.7: screenshot fixes Jan 1 2027. Blogger option text in
 // the DOM contains each blog name twice, so names are cleaned
 // by halving exact duplicates. Search query survives panel
@@ -299,19 +311,24 @@
     '[aria-label="navigational drawer"] select { background-color: #ffffff !important; color: #202124 !important; }',
     'html.blogger-dark [aria-label="navigational drawer"] select { background-color: #242424 !important; color: #e8e8e8 !important; }',
     '#blogger-plus-blogs-btn {',
-    '  position: fixed !important; left: 16px !important; top: 72px !important;',
+    '  position: fixed !important; left: 8px !important; top: 68px !important;',
     '  z-index: 2147483646 !important; cursor: pointer !important;',
-    '  background-color: #f57c00 !important; color: #ffffff !important;',
-    '  border: none !important; border-radius: 999px !important;',
-    '  padding: 8px 16px 8px 8px !important; font-size: 15px !important; font-weight: 600 !important;',
+    '  width: 264px !important; max-width: calc(100vw - 16px) !important;',
+    '  background-color: #ffffff !important; color: #202124 !important;',
+    '  border: 1px solid #dadce0 !important; border-radius: 8px !important;',
+    '  padding: 6px 12px 6px 6px !important; font-size: 14px !important; font-weight: 500 !important;',
     '  display: flex !important; align-items: center !important; gap: 10px !important;',
-    '  max-width: 380px !important; height: 40px !important; box-sizing: border-box !important;',
-    '#blogger-plus-blogs-btn .blogger-plus-blogs-name { overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }',
-    '#blogger-plus-blogs-btn .blogger-dark-blog-picker-icon, #blogger-plus-blogs-btn .blogger-dark-blog-picker-letter { width: 28px !important; height: 28px !important; border-radius: 7px !important; }',
-    '#blogger-plus-blogs-btn .blogger-dark-blog-picker-icon img { width: 28px !important; height: 28px !important; }',
-    '  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35) !important;',
+    '  height: 44px !important; box-sizing: border-box !important; text-align: left !important;',
+    '  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18) !important;',
+    '  font-family: Roboto, Arial, sans-serif !important;',
     '}',
-    '#blogger-plus-blogs-btn:hover { background-color: #e65100 !important; }',
+    '#blogger-plus-blogs-btn:hover { background-color: #f1f3f4 !important; }',
+    'html.blogger-dark #blogger-plus-blogs-btn { background-color: #242424 !important; color: #e8e8e8 !important; border-color: #333842 !important; }',
+    'html.blogger-dark #blogger-plus-blogs-btn:hover { background-color: #2e2e2e !important; }',
+    '#blogger-plus-blogs-btn .blogger-plus-blogs-name { flex: 1 1 auto !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }',
+    '#blogger-plus-blogs-btn .blogger-plus-blogs-chevron { flex: none !important; opacity: 0.6 !important; font-size: 12px !important; }',
+    '#blogger-plus-blogs-btn .blogger-dark-blog-picker-icon, #blogger-plus-blogs-btn .blogger-dark-blog-picker-letter { width: 32px !important; height: 32px !important; border-radius: 8px !important; font-size: 15px !important; }',
+    '#blogger-plus-blogs-btn .blogger-dark-blog-picker-icon img { width: 32px !important; height: 32px !important; }',
     '#blogger-dark-blog-picker-btn {',
     '  width: 100% !important; box-sizing: border-box !important; text-align: left !important;',
     '  display: flex !important; align-items: center !important; gap: 10px !important;',
@@ -327,7 +344,7 @@
     '#blogger-dark-blog-picker-panel {',
     '  position: fixed !important; top: 0 !important; left: 0 !important; bottom: 0 !important;',
     '  height: 100dvh !important; max-height: 100dvh !important;',
-    '  width: 640px !important; max-width: 94vw !important;',
+    '  width: 420px !important; max-width: 94vw !important;',
     '  display: none; flex-direction: column !important;',
     '  background-color: #ffffff !important; color: #202124 !important;',
     '  border-right: 1px solid #dadce0 !important; padding: 0 !important;',
@@ -341,7 +358,7 @@
     '  display: flex !important; align-items: center !important; gap: 12px !important;',
     '  padding: 16px 16px 8px !important; flex: none !important;',
     '}',
-    '#blogger-dark-blog-picker-title { flex: 1 1 auto !important; font-size: 22px !important; font-weight: 600 !important; }',
+    '#blogger-dark-blog-picker-title { flex: 1 1 auto !important; font-size: 20px !important; font-weight: 500 !important; }',
     '#blogger-dark-blog-picker-count { font-size: 13px !important; color: #5f6368 !important; font-weight: 400 !important; }',
     'html.blogger-dark #blogger-dark-blog-picker-count { color: #9a9a9a !important; }',
     '#blogger-dark-blog-picker-close {',
@@ -354,7 +371,7 @@
     'html.blogger-dark #blogger-dark-blog-picker-close:hover { background-color: #333333 !important; }',
     '#blogger-dark-blog-picker-search {',
     '  flex: none !important; margin: 8px 16px 12px !important; box-sizing: border-box !important;',
-    '  font-size: 17px !important; padding: 14px 16px !important;',
+    '  font-size: 15px !important; padding: 12px 14px !important;',
     '  background-color: #ffffff !important; color: #202124 !important;',
     '  border: 1px solid #dadce0 !important; border-radius: 8px !important; outline: none !important;',
     '}',
@@ -367,8 +384,8 @@
     '}',
     'html.blogger-dark #blogger-dark-blog-picker-panel .blogger-dark-blog-picker-heading { color: #9a9a9a !important; }',
     '#blogger-dark-blog-picker-panel .blogger-dark-blog-picker-option {',
-    '  display: flex !important; align-items: center !important; gap: 16px !important;',
-    '  padding: 14px 12px !important; cursor: pointer !important; border-radius: 12px !important; min-height: 68px !important; box-sizing: border-box !important;',
+    '  display: flex !important; align-items: center !important; gap: 12px !important;',
+    '  padding: 10px 12px !important; cursor: pointer !important; border-radius: 8px !important; min-height: 56px !important; box-sizing: border-box !important;',
     '  color: #202124 !important;',
     '}',
     '#blogger-dark-blog-picker-panel .blogger-dark-blog-picker-option:hover { background-color: #f1f3f4 !important; }',
@@ -380,20 +397,20 @@
     'html.blogger-dark #blogger-dark-blog-picker-panel .blogger-dark-blog-picker-option.blogger-dark-blog-picker-selected { background-color: #3a3a3a !important; outline: 2px solid #8ab4f8 !important; outline-offset: -2px !important; }',
     '.blogger-dark-blog-picker-icon {',
     '  position: relative !important; flex: none !important;',
-    '  width: 40px !important; height: 40px !important; border-radius: 10px !important; overflow: hidden !important;',
+    '  width: 34px !important; height: 34px !important; border-radius: 8px !important; overflow: hidden !important;',
     '  display: flex !important; align-items: center !important; justify-content: center !important;',
     '}',
-    '.blogger-dark-blog-picker-icon img { position: absolute !important; left: 0 !important; top: 0 !important; width: 40px !important; height: 40px !important; display: block !important; object-fit: contain !important; background-color: #ffffff !important; }',
+    '.blogger-dark-blog-picker-icon img { position: absolute !important; left: 0 !important; top: 0 !important; width: 34px !important; height: 34px !important; display: block !important; object-fit: contain !important; background-color: #ffffff !important; }',
     '#blogger-dark-blog-picker-btn .blogger-dark-blog-picker-icon, #blogger-dark-blog-picker-btn .blogger-dark-blog-picker-letter { width: 36px !important; height: 36px !important; }',
     '#blogger-dark-blog-picker-btn .blogger-dark-blog-picker-icon img { width: 36px !important; height: 36px !important; }',
     '.blogger-dark-blog-picker-letter {',
-    '  width: 40px !important; height: 40px !important; border-radius: 10px !important;',
+    '  width: 34px !important; height: 34px !important; border-radius: 8px !important;',
     '  display: flex !important; align-items: center !important; justify-content: center !important;',
-    '  color: #ffffff !important; font-size: 18px !important; font-weight: 600 !important;',
+    '  color: #ffffff !important; font-size: 16px !important; font-weight: 600 !important;',
     '}',
     '#blogger-dark-blog-picker-panel .blogger-dark-blog-picker-text { flex: 1 1 auto !important; min-width: 0 !important; }',
-    '#blogger-dark-blog-picker-panel .blogger-dark-blog-picker-blog-name { font-size: 17px !important; font-weight: 500 !important; line-height: 1.35 !important; overflow-wrap: anywhere !important; }',
-    '#blogger-dark-blog-picker-panel .blogger-dark-blog-picker-host { font-size: 14px !important; line-height: 1.35 !important; color: #5f6368 !important; overflow-wrap: anywhere !important; }',
+    '#blogger-dark-blog-picker-panel .blogger-dark-blog-picker-blog-name { font-size: 15px !important; font-weight: 500 !important; line-height: 1.35 !important; overflow-wrap: anywhere !important; }',
+    '#blogger-dark-blog-picker-panel .blogger-dark-blog-picker-host { font-size: 12.5px !important; line-height: 1.35 !important; color: #5f6368 !important; overflow-wrap: anywhere !important; }',
     'html.blogger-dark #blogger-dark-blog-picker-panel .blogger-dark-blog-picker-host { color: #9a9a9a !important; }',
     '#blogger-dark-blog-picker-panel .blogger-dark-blog-picker-check { flex: none !important; font-size: 20px !important; color: #1a73e8 !important; }',
     'html.blogger-dark #blogger-dark-blog-picker-panel .blogger-dark-blog-picker-check { color: #8ab4f8 !important; }',
@@ -772,7 +789,7 @@
   // into plain option objects the picker can use either way.
   function cleanBlogName(text) {
     var name = (text || '').replace(/\s+/g, ' ').trim();
-    name = name.replace(/[\uFFFD\u25A1]+$/g, '').trim();
+    name = name.replace(/[\uFFFD\u25A1]/g, '').replace(/\s+/g, ' ').trim();
     // Blogger DOM option text contains the name twice, for
     // example Syko NewsSyko News. Halve exact duplicates.
     while (name.length > 1 && name.length % 2 === 0) {
@@ -891,6 +908,60 @@
   // final host, and rebuild the list icons as hosts arrive.
   // Sequential with a short pause, once per blog ever, because
   // learned hosts persist in localStorage.
+  // Learn one blog's address and favicon from its public feed.
+  // blogger.com/feeds/<blogID>/posts/default?alt=json-in-script
+  // returns the feed as a script callback. Its alternate link is
+  // the blog URL, its icon is the blog favicon. Script injection
+  // avoids cross-origin fetch limits between blogger.com and
+  // draft.blogger.com.
+  var feedCallbackSeq = 0;
+  function learnBlogFromFeed(opt, done) {
+    var callbackName = '__bloggerPlusFeed' + (++feedCallbackSeq);
+    var finished = false;
+    var script = document.createElement('script');
+    function finish(learned) {
+      if (finished) return;
+      finished = true;
+      try { delete window[callbackName]; } catch (e) { window[callbackName] = undefined; }
+      if (script.parentNode) script.remove();
+      done(learned);
+    }
+    window[callbackName] = function (data) {
+      try {
+        var feed = data && data.feed;
+        var links = (feed && feed.link) || [];
+        var blogUrl = '';
+        var iconUrl = '';
+        for (var i = 0; i < links.length; i++) {
+          if (links[i].rel === 'alternate' && links[i].type === 'text/html') {
+            blogUrl = links[i].href || '';
+          }
+          if (links[i].rel === 'icon') iconUrl = links[i].href || '';
+        }
+        if (!iconUrl && feed && feed.icon && feed.icon.$t) iconUrl = feed.icon.$t;
+        var host = hostnameFromUrl(blogUrl);
+        if (host && host !== 'draft.blogger.com') {
+          var m = loadBlogMap();
+          var entry = { name: opt.text, host: host, url: blogUrl, iconUrl: iconUrl };
+          m[opt.value] = entry;
+          m['name:' + opt.text] = entry;
+          saveBlogMap(m);
+          finish(true);
+          return;
+        }
+      } catch (e) {
+        // Feed shape unexpected. Letter tile stays for this blog.
+      }
+      finish(false);
+    };
+    script.onerror = function () { finish(false); };
+    window.setTimeout(function () { finish(false); }, 8000);
+    script.src = 'https://www.blogger.com/feeds/' +
+      encodeURIComponent(opt.value) +
+      '/posts/default?alt=json-in-script&max-results=0&callback=' + callbackName;
+    (document.head || document.documentElement).appendChild(script);
+  }
+
   function learnAllBlogHosts(options) {
     if (faviconLearningStarted) return;
     var map = loadBlogMap();
@@ -921,26 +992,10 @@
         return;
       }
       var opt = queue[index++];
-      var url = 'https://draft.blogger.com/blog/redirect.g?blogID=' +
-        encodeURIComponent(opt.value) + '&type=blog';
-      fetch(url, { credentials: 'include', redirect: 'follow' })
-        .then(function (response) {
-          var host = hostnameFromUrl(response.url || '');
-          if (host && host !== 'draft.blogger.com') {
-            var m = loadBlogMap();
-            var entry = { name: opt.text, host: host, url: response.url };
-            m[opt.value] = entry;
-            m['name:' + opt.text] = entry;
-            saveBlogMap(m);
-            learnedAny = true;
-          }
-        })
-        .catch(function () {
-          // One blog failing does not stop the rest.
-        })
-        .then(function () {
-          window.setTimeout(next, 150);
-        });
+      learnBlogFromFeed(opt, function (learned) {
+        if (learned) learnedAny = true;
+        window.setTimeout(next, 120);
+      });
     }
     next();
   }
@@ -998,7 +1053,7 @@
 
   var LETTER_COLOURS = ['#b06000', '#137333', '#1a73e8', '#9334e6', '#c5221f', '#007b83', '#e8710a', '#5f6368'];
 
-  function makeBlogIcon(name, host) {
+  function makeBlogIcon(name, host, iconUrl) {
     var wrap = document.createElement('span');
     wrap.className = 'blogger-dark-blog-picker-icon';
     var letter = document.createElement('span');
@@ -1012,15 +1067,17 @@
     letter.style.setProperty('background-color', LETTER_COLOURS[hash % LETTER_COLOURS.length], 'important');
     letter.style.setProperty('color', '#ffffff', 'important');
     wrap.appendChild(letter);
-    if (host) {
+    if (host || iconUrl) {
       var img = document.createElement('img');
       img.alt = '';
       img.loading = 'lazy';
       img.referrerPolicy = 'no-referrer';
-      var triedGoogle = false;
+      var stage = 0;
       img.addEventListener('error', function () {
-        if (!triedGoogle) {
-          triedGoogle = true;
+        stage++;
+        if (stage === 1 && host && img.src.indexOf('/favicon.ico') === -1) {
+          img.src = iconUrl || ('https://' + host + '/favicon.ico');
+        } else if (stage <= 2 && host) {
           img.src = 'https://www.google.com/s2/favicons?domain=' +
             encodeURIComponent(host) + '&sz=64';
         } else {
@@ -1031,7 +1088,7 @@
         // Favicon loaded, it covers the letter tile.
         letter.style.display = 'none';
       });
-      img.src = 'https://' + host + '/favicon.ico';
+      img.src = iconUrl || ('https://' + host + '/favicon.ico');
       wrap.appendChild(img);
     }
     return wrap;
@@ -1317,8 +1374,9 @@
       if (hostForOption(options[lc], map)) learnedCount++;
       if (/^\d+$/.test(options[lc].value || '')) numericCount++;
     }
-    count.textContent = blogCount + ' blogs, favicons ' + learnedCount +
-      ' of ' + blogCount + ', IDs ' + numericCount;
+    count.textContent = blogCount + ' blogs';
+    count.title = 'Favicons learned ' + learnedCount + ' of ' + blogCount +
+      ', blog IDs ' + numericCount;
     title.appendChild(count);
     header.appendChild(title);
     var closeBtn = document.createElement('button');
@@ -1376,7 +1434,8 @@
         item.setAttribute('role', 'option');
         item.setAttribute('aria-selected', opt.selected ? 'true' : 'false');
         item.dataset.searchText = opt.text + ' ' + host;
-        item.appendChild(makeBlogIcon(opt.text, host));
+        var entryForIcon = map[opt.value] || map['name:' + opt.text] || {};
+        item.appendChild(makeBlogIcon(opt.text, host, entryForIcon.iconUrl || ''));
         var textWrap = document.createElement('div');
         textWrap.className = 'blogger-dark-blog-picker-text';
         var nameEl = document.createElement('div');
@@ -1437,6 +1496,19 @@
   }
 
   function fixHeader() {
+    // Duplicate Blogger logo glitch at top left: keep the first
+    // logo image in the header area, hide later duplicates that
+    // overlap it. Drawer logo link duplicates the header logo.
+    var logoImgs = document.querySelectorAll('a img');
+    var keptLogo = false;
+    for (var li = 0; li < logoImgs.length; li++) {
+      var rect = logoImgs[li].getBoundingClientRect();
+      if (rect.top > 80 || rect.left > 200) continue;
+      if (!keptLogo) { keptLogo = true; continue; }
+      var link = logoImgs[li].closest ? logoImgs[li].closest('a') : null;
+      if (link) link.style.setProperty('display', 'none', 'important');
+      else logoImgs[li].style.setProperty('display', 'none', 'important');
+    }
     if (!isDark()) return;
     var menuBtn = document.querySelector('button[aria-label="Main menu"]');
     if (!menuBtn) return;
@@ -1498,6 +1570,10 @@
     nameSpan.className = 'blogger-plus-blogs-name';
     nameSpan.textContent = label;
     blogsBtn.appendChild(nameSpan);
+    var chevron = document.createElement('span');
+    chevron.className = 'blogger-plus-blogs-chevron';
+    chevron.textContent = '\u25BC';
+    blogsBtn.appendChild(chevron);
     blogsBtn.setAttribute('aria-label',
       'Open blog list, current blog ' + (currentBlogName || 'unknown'));
   }
@@ -1516,6 +1592,23 @@
     } catch (e) {
       // Inline hiding failed. Native switcher stays visible.
     }
+    // Hide the wrapper that still shows the current blog name as
+    // plain text in the drawer. Only hide an ancestor whose whole
+    // text is the blog name, so nav items are never touched.
+    try {
+      var node = sel.parentElement;
+      for (var depth = 0; node && depth < 4; depth++) {
+        var text = cleanBlogName(node.textContent || '');
+        if (currentBlogName && text === currentBlogName &&
+            !node.querySelector('button')) {
+          node.style.setProperty('display', 'none', 'important');
+          break;
+        }
+        node = node.parentElement;
+      }
+    } catch (e) {
+      // Wrapper hiding failed. Native name stays visible.
+    }
   }
 
   function ensureBlogsButton() {
@@ -1526,7 +1619,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.7';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.8';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       buildBlogPicker();
@@ -1549,7 +1642,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.7: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.8: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
