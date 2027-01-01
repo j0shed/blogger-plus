@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.62
+// @version      1.9.63
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,9 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.63: Terms Privacy Content Policy in help menu.
+// Joshua Jan 1 2027.
+//
 // v1.9.62: dump tree helper defined, Shift-click works.
 // Joshua Jan 1 2027.
 //
@@ -2619,6 +2622,47 @@
     }
   }, true);
 
+  function ensureHelpMenuLinks() {
+    var footerLinks = document.querySelectorAll('a.NUK5Wd');
+    for (var i = 0; i < footerLinks.length; i++) {
+      if (footerLinks[i].getBoundingClientRect().left >= 0) {
+        footerLinks[i].style.setProperty('display', 'none', 'important');
+      }
+    }
+    if (document.getElementById('blogger-plus-help-links')) return;
+    var help = null;
+    var candidates = document.querySelectorAll('div[role="button"]');
+    for (var h = 0; h < candidates.length; h++) {
+      var r = candidates[h].getBoundingClientRect();
+      if (r.left > window.innerWidth - 200 && r.top < 64 && r.width >= 40) { help = candidates[h]; break; }
+    }
+    if (!help) return;
+    help.addEventListener('click', function () {
+      setTimeout(function () {
+        if (document.getElementById('blogger-plus-help-links')) return;
+        var panel = document.createElement('div');
+        panel.id = 'blogger-plus-help-links';
+        panel.style.cssText = 'position:fixed;right:96px;top:64px;z-index:2147483647;background:#2e2e2e;color:#e8e8e8;border-radius:8px;padding:8px;box-shadow:0 4px 16px rgba(0,0,0,0.4);min-width:200px;';
+        var items = [['Terms of Service','https://draft.blogger.com/go/terms'],['Privacy','https://draft.blogger.com/go/privacy'],['Content Policy','https://draft.blogger.com/go/contentpolicy']];
+        items.forEach(function (item) {
+          var a = document.createElement('a');
+          a.textContent = item[0];
+          a.href = item[1];
+          a.target = '_blank';
+          a.rel = 'noopener';
+          a.style.cssText = 'display:block;padding:10px 12px;color:#e8e8e8;text-decoration:none;font-size:14px;border-radius:6px;';
+          panel.appendChild(a);
+        });
+        document.body.appendChild(panel);
+        setTimeout(function () {
+          document.addEventListener('click', function closeHelp(ev) {
+            if (!panel.contains(ev.target)) { panel.remove(); document.removeEventListener('click', closeHelp); }
+          });
+        }, 10);
+      }, 50);
+    });
+  }
+
   function ensureToolsButton() {
     if (!document.body || document.getElementById('blogger-plus-tools-btn')) return;
     var btn = document.createElement('button');
@@ -2737,7 +2781,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.62';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.63';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2764,7 +2808,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.62: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.63: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
@@ -2846,6 +2890,7 @@
     ensureNotificationsBell();
     polishDrawer();
     ensureToolsButton();
+    ensureHelpMenuLinks();
     if (blogsBtn) {
       var readingLabel = findNavLabel('Reading List');
       var labelRect = readingLabel ? readingLabel.getBoundingClientRect() : null;
