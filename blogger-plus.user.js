@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.72
+// @version      1.9.73
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,9 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.73: measured auto-alignment, icon and label columns.
+// Joshua Jan 1 2027.
+//
 // v1.9.72: blog list same width as sidebar, 280.
 // Joshua Jan 1 2027.
 //
@@ -2673,6 +2676,39 @@
     }
   }
 
+  function alignNormalMode() {
+    var label = findNavLabel('Reading List');
+    if (!label) return;
+    var labelLeft = label.getBoundingClientRect().left;
+    if (labelLeft < 0) return;
+    var iconLeft = labelLeft - 26;
+    function shift(el, targetLeft) {
+      if (!el) return;
+      el.style.removeProperty('transform');
+      var r = el.getBoundingClientRect();
+      if (r.width === 0) return;
+      var dx = Math.round(targetLeft - r.left);
+      if (dx !== 0) el.style.setProperty('transform', 'translateX(' + dx + 'px)', 'important');
+    }
+    var np = document.querySelectorAll('div[jsname="UOx8F"][role="button"]');
+    for (var i = 0; i < np.length; i++) {
+      var nr = np[i].getBoundingClientRect();
+      if (nr.left < 0 || nr.width === 0) continue;
+      var kids = np[i].children;
+      if (kids.length >= 2) { shift(kids[0], iconLeft); shift(kids[1], labelLeft); }
+      else if (kids.length === 1) { shift(kids[0], iconLeft); }
+    }
+    var links = document.querySelectorAll('a');
+    for (var v = 0; v < links.length; v++) {
+      if ((links[v].textContent || '').indexOf('View blog') === -1) continue;
+      var vr = links[v].getBoundingClientRect();
+      if (vr.left < -50 || vr.width === 0) continue;
+      if (links[v].firstElementChild) shift(links[v].firstElementChild, iconLeft);
+    }
+    var burger = document.querySelector('header div.gb_od[role="button"] svg');
+    if (burger) shift(burger, iconLeft);
+  }
+
   function ensureToolsButton() {
     if (!document.body || document.getElementById('blogger-plus-tools-btn')) return;
     var btn = document.createElement('button');
@@ -2791,7 +2827,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.72';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.73';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2818,7 +2854,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.72: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.73: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
@@ -2901,6 +2937,7 @@
     polishDrawer();
     ensureToolsButton();
     ensureHelpMenuLinks();
+    alignNormalMode();
     if (blogsBtn) {
       var readingLabel = findNavLabel('Reading List');
       var labelRect = readingLabel ? readingLabel.getBoundingClientRect() : null;
