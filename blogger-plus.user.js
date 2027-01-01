@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.37
+// @version      1.9.38
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,10 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.38: Public label left 64 to 70 matching Reading List,
+// footer separator dot text nodes removed, New Post and
+// footer scan in dump. Joshua Jan 1 2027.
+//
 // v1.9.37: icon rail placement matches expanded nav icons,
 // 48px rows from Posts position, icons slide over on
 // condense. Joshua Jan 1 2027.
@@ -551,7 +555,7 @@
     '#blogger-plus-blogs-btn.blogger-plus-condensed .blogger-plus-blogs-name, #blogger-plus-blogs-btn.blogger-plus-condensed .blogger-plus-blogs-chevron { display: none !important; }',
     '.blogger-plus-public-row {',
     '  display: flex !important; align-items: center !important; gap: 12px !important;',
-    '  padding: 10px 16px 10px 40px !important; cursor: pointer !important;',
+    '  padding: 10px 16px 10px 46px !important; cursor: pointer !important;',
     '  color: inherit !important; text-decoration: none !important;',
     '  font-size: 14px !important; font-weight: 400 !important;',
     '  border-radius: 0 24px 24px 0 !important;',
@@ -1968,6 +1972,28 @@
     }
     lines.push('Blogs button condensed class: ' +
       (blogsBtn ? blogsBtn.classList.contains('blogger-plus-condensed') : 'no button'));
+    var scanButtons = document.querySelectorAll('button, a');
+    for (var sb = 0; sb < scanButtons.length; sb++) {
+      var sbText = (scanButtons[sb].textContent || '').replace(/\s+/g, ' ').trim();
+      if (sbText.indexOf('NEW POST') !== -1 && sbText.length < 20) {
+        var sbRect = scanButtons[sb].getBoundingClientRect();
+        lines.push('New Post scan: ' + describeElement(scanButtons[sb]) +
+          ' top=' + Math.round(sbRect.top) + ' left=' + Math.round(sbRect.left) +
+          ' height=' + Math.round(sbRect.height));
+        ancestryOf(scanButtons[sb]).forEach(function (line, index) {
+          lines.push('  NP ' + index + ' ' + line);
+        });
+      }
+    }
+    var footerScan = document.querySelectorAll('a');
+    for (var fs = 0; fs < footerScan.length; fs++) {
+      var fsText = (footerScan[fs].textContent || '').replace(/\s+/g, ' ').trim();
+      if (fsText === 'Terms of Service' && footerScan[fs].getBoundingClientRect().left >= 0) {
+        var fsParent = footerScan[fs].parentElement;
+        lines.push('Footer scan parent: ' + describeElement(fsParent) +
+          ' html=' + JSON.stringify(fsParent ? fsParent.innerHTML.slice(0, 500) : ''));
+      }
+    }
     lines.push('Notices ancestry:');
     ancestryOf(notices ? notices.section : null).forEach(function (line, index) {
       lines.push('  ' + index + ' ' + line);
@@ -2479,6 +2505,13 @@
         parent.style.setProperty('gap', '6px', 'important');
         parent.style.setProperty('font-size', '0', 'important');
         parent.style.setProperty('line-height', '1.4', 'important');
+        for (var cn = parent.childNodes.length - 1; cn >= 0; cn--) {
+          var childNode = parent.childNodes[cn];
+          if (childNode.nodeType === 3 &&
+              /^[\s\u00b7\u2022|\-]+$/.test(childNode.textContent || '')) {
+            childNode.remove();
+          }
+        }
         parent.style.setProperty('padding-left', '40px', 'important');
       }
       footerLinks.forEach(function (link) {
@@ -2515,7 +2548,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.37';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.38';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2542,7 +2575,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.37: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.38: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
