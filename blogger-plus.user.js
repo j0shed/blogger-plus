@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.176
+// @version      1.9.177
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -3242,7 +3242,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.176';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.177';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -3269,7 +3269,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.176: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.177: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
@@ -3383,6 +3383,69 @@
           backSvg.style.setProperty('width', '24px', 'important');
           backSvg.style.setProperty('height', '24px', 'important');
         }
+      }
+    }
+    var blogIdMatch = location.pathname.match(/\/blog\/[^/]+\/(\d+)/) || location.pathname.match(/\/reading\/(\d+)/);
+    if (blogIdMatch) { try { localStorage.setItem('blogger-plus-last-blog-id', blogIdMatch[1]); } catch (e) {} }
+    if (location.pathname.indexOf('/dashboard/reading/manage') !== -1) {
+      var switchBtns = document.querySelectorAll('button');
+      for (var swi = 0; swi < switchBtns.length; swi++) {
+        var swText = (switchBtns[swi].textContent || '').trim();
+        if (swText !== 'Change to public' && swText !== 'Change to anonymous') continue;
+        var isAnon = swText === 'Change to public';
+        switchBtns[swi].style.setProperty('width', '180px', 'important');
+        switchBtns[swi].style.setProperty('border-radius', '999px', 'important');
+        switchBtns[swi].style.setProperty('border', '1px solid #4a4a4a', 'important');
+        switchBtns[swi].style.setProperty('background', isAnon ? 'linear-gradient(to right, #e65100 50%, #2a2a2a 50%)' : 'linear-gradient(to right, #2a2a2a 50%, #e65100 50%)', 'important');
+        switchBtns[swi].style.setProperty('color', 'transparent', 'important');
+        switchBtns[swi].setAttribute('aria-label', isAnon ? 'Anonymous, change to public' : 'Public, change to anonymous');
+        if (!switchBtns[swi].querySelector('.bp-switch-label')) {
+          var swLabel = document.createElement('span');
+          swLabel.className = 'bp-switch-label';
+          swLabel.textContent = 'Anonymous    Public';
+          swLabel.style.cssText = 'color:#ffffff;font-size:13px;pointer-events:none;white-space:pre;';
+          switchBtns[swi].appendChild(swLabel);
+        }
+      }
+      if (!document.getElementById('blogger-plus-manage-sidebar')) {
+        var lastBlogId = '';
+        try { lastBlogId = localStorage.getItem('blogger-plus-last-blog-id') || ''; } catch (e) {}
+        var side = document.createElement('nav');
+        side.id = 'blogger-plus-manage-sidebar';
+        side.setAttribute('aria-label', 'Blogger');
+        var darkSide = document.documentElement.classList.contains('blogger-dark');
+        side.style.cssText = 'position:fixed;left:0;top:64px;width:256px;height:calc(100dvh - 108px);z-index:1000;padding-top:0;font:14px Roboto,Arial,sans-serif;background:' + (darkSide ? '#1e1e1e' : '#ffffff') + ';color:' + (darkSide ? '#e8e8e8' : '#202124') + ';';
+        var rows = [
+          ['+   NEW POST', '/blog/posts/' + lastBlogId, '#f57c00'],
+          ['Posts', '/blog/posts/' + lastBlogId, ''],
+          ['Stats', '/blog/stats/' + lastBlogId, ''],
+          ['Comments', '/blog/comments/' + lastBlogId, ''],
+          ['Earnings', '/blog/earnings/' + lastBlogId, ''],
+          ['Pages', '/blog/pages/' + lastBlogId, ''],
+          ['Layout', '/blog/layout/' + lastBlogId, ''],
+          ['Theme', '/blog/themes/' + lastBlogId, ''],
+          ['Settings', '/blog/settings/' + lastBlogId, ''],
+          ['Reading List', '/blog/reading/' + lastBlogId, ''],
+          ['Public', '/dashboard/reading/manage', ''],
+          ['View blog', '/blog/reading/' + lastBlogId, '#00838f']
+        ];
+        rows.forEach(function (row) {
+          var a = document.createElement('a');
+          a.href = row[1];
+          a.textContent = row[0];
+          a.style.cssText = 'display:flex;align-items:center;height:48px;padding-left:48px;text-decoration:none;color:' + (row[2] || (darkSide ? '#e8e8e8' : '#202124')) + ';';
+          if (row[0] === 'Reading List') {
+            a.style.paddingRight = '8px';
+            var manage = document.createElement('a');
+            manage.href = '/dashboard/reading/manage';
+            manage.textContent = 'Manage';
+            manage.style.cssText = 'margin-left:auto;font-size:12px;color:#8ab4f8;text-decoration:none;';
+            a.appendChild(manage);
+          }
+          side.appendChild(a);
+        });
+        document.body.appendChild(side);
+        document.body.style.setProperty('padding-left', '280px', 'important');
       }
     }
     ensureHeaderLogo();
