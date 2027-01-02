@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.189
+// @version      1.9.190
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -2583,6 +2583,16 @@
         themeShown++;
       }
     }
+    lines.push('Sidebar icons:');
+    var sideEls = document.querySelectorAll('div, span, i, svg, path, a');
+    var sideShown = 0;
+    for (var sii = 0; sii < sideEls.length && sideShown < 120; sii++) {
+      var sir = sideEls[sii].getBoundingClientRect();
+      if (sir.left < 0 || sir.left > 60 || sir.top < 60 || sir.top > 720 || sir.width === 0 || sir.width > 48 || sir.height === 0 || sir.height > 48) continue;
+      var sis = window.getComputedStyle(sideEls[sii]);
+      lines.push('  ' + describeElement(sideEls[sii]) + ' rect left=' + Math.round(sir.left) + ' top=' + Math.round(sir.top) + ' w=' + Math.round(sir.width) + ' h=' + Math.round(sir.height) + ' font=' + sis.fontFamily + ' ' + sis.fontSize + ' color=' + sis.color + ' text="' + (sideEls[sii].textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40) + '"' + (sideEls[sii].getAttribute && sideEls[sii].getAttribute('d') ? ' d="' + sideEls[sii].getAttribute('d').slice(0, 120) + '"' : ''));
+      sideShown++;
+    }
     lines.push('Header examination:');
     var headerEls = document.querySelectorAll('header *, [role="banner"] *');
     var headerShown = 0;
@@ -3243,7 +3253,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.189';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.190';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -3270,7 +3280,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.189: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.190: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
