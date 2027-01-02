@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.206
+// @version      1.9.207
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -3292,7 +3292,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.206';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.207';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -3319,7 +3319,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.206: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.207: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
@@ -3420,8 +3420,7 @@
     try {
     try { ensureBlogsButton(); } catch (e) {}
     try { ensureToggle(); } catch (e) {}
-    document.querySelectorAll('div[jsname="UOx8F"][role="button"]').forEach(function (np) { np.removeAttribute('title'); np.removeAttribute('aria-label'); });
-    document.querySelectorAll('div, span').forEach(function (el) { if ((el.textContent || '').trim() === 'Create New Post' && el.children.length === 0) { var p = el; for (var d = 0; d < 3 && p.parentElement; d++) p = p.parentElement; p.style.setProperty('display', 'none', 'important'); } });
+    document.querySelectorAll('div[jsname="UOx8F"][role="button"]').forEach(function (np) { np.removeAttribute('title'); });
     var rlHeads = document.querySelectorAll('h1, h2');
     for (var rli = 0; rli < rlHeads.length; rli++) { if ((rlHeads[rli].textContent || '').trim() === 'Reading List') rlHeads[rli].style.setProperty('display', 'none', 'important'); }
     if (location.pathname.indexOf('/dashboard/reading/manage') !== -1) {
