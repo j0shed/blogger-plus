@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.213
+// @version      1.9.214
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -2396,7 +2396,7 @@
     for (var i = 0; i < labels.length; i++) {
       if ((labels[i].textContent || '').trim() === 'Public') publicLabel = labels[i];
     }
-    var readingLabel = findNavLabel('Reading List');
+    var readingLabel = findNavLabel('Posts');
     lines.push('Public ancestry:');
     ancestryOf(publicLabel).forEach(function (line, index) {
       lines.push('  ' + index + ' ' + line);
@@ -2808,7 +2808,7 @@
   }
 
   function movePublicMenuBelowReadingList() {
-    var readingLabel = findNavLabel('Reading List');
+    var readingLabel = findNavLabel('Posts');
     if (!readingLabel) return;
     var readingRow = readingLabel.closest
       ? readingLabel.closest('span[role="menuitem"]') : null;
@@ -3292,7 +3292,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.213';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.214';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -3319,7 +3319,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.213: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.214: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
@@ -3542,7 +3542,7 @@
       }
     }
     if (blogsBtn) {
-      var readingLabel = findNavLabel('Reading List');
+      var readingLabel = findNavLabel('Posts');
       var labelRect = readingLabel ? readingLabel.getBoundingClientRect() : null;
       var condensed = !labelRect || labelRect.width === 0 ||
         labelRect.left < 40;
