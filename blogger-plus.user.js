@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.182
+// @version      1.9.183
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -3243,7 +3243,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.182';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.183';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -3270,7 +3270,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.182: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.183: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
@@ -3412,6 +3412,12 @@
         }
         } catch (e) { document.title = 'Blogger Plus switch error: ' + e.message; }
       }
+      var headEls = document.querySelectorAll('h1, h2, div, span, p');
+      for (var hei = 0; hei < headEls.length; hei++) {
+        var hetx = (headEls[hei].textContent || '').trim();
+        if (hetx === "Manage Blogs I'm Following" || hetx.indexOf('These are the blogs and sites you are following.') === 0) headEls[hei].style.setProperty('display', 'none', 'important');
+        if (hetx === 'Add' && headEls[hei].getBoundingClientRect().left > 600) { headEls[hei].textContent = '+ Add blog'; }
+      }
       var statusEls = document.querySelectorAll('div, span');
       for (var sei = 0; sei < statusEls.length; sei++) {
         var setx = (statusEls[sei].textContent || '').trim();
@@ -3453,7 +3459,7 @@
             a.style.paddingRight = '8px';
             var manage = document.createElement('a');
             manage.href = '/dashboard/reading/manage';
-            manage.textContent = 'Manage';
+            manage.textContent = '\u270E'; manage.title = 'Manage'; manage.setAttribute('aria-label', 'Manage'); manage.style.fontSize = '16px';
             manage.style.cssText = 'margin-left:auto;font-size:12px;color:#8ab4f8;text-decoration:none;';
             a.appendChild(manage);
           }
