@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.124
+// @version      1.9.125
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,9 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.125: layout full area, controls top.
+// Joshua Jan 1 2027.
+//
 // v1.9.124: dark layout gadgets inside iframe.
 // Joshua Jan 1 2027.
 //
@@ -2383,6 +2386,35 @@
         lines.push('  ' + describeElement(gadgets[gi]) + ' rect left=' + Math.round(gr.left) + ' top=' + Math.round(gr.top) + ' w=' + Math.round(gr.width) + ' h=' + Math.round(gr.height) + ' bg=' + gs.backgroundColor + ' color=' + gs.color);
       }
     }
+    if (location.pathname.indexOf('/layout/') !== -1) {
+      var allEls = document.querySelectorAll('div, span, p');
+      for (var ai = 0; ai < allEls.length; ai++) {
+        var atx = (allEls[ai].textContent || '').trim();
+        if (allEls[ai].children.length <= 2 && atx.indexOf('Add, remove and edit gadgets') === 0) {
+          allEls[ai].style.setProperty('display', 'none', 'important');
+        }
+      }
+      var btnNames = ['E8Lflb', 'gNLype', 'Ob2vef'];
+      for (var bi = 0; bi < btnNames.length; bi++) {
+        var btn = document.querySelector('div[jsname="' + btnNames[bi] + '"]');
+        if (btn) {
+          btn.style.setProperty('position', 'fixed', 'important');
+          btn.style.setProperty('top', '8px', 'important');
+          btn.style.setProperty('right', (210 + bi * 48) + 'px', 'important');
+          btn.style.setProperty('z-index', '2147483000', 'important');
+          btn.style.setProperty('color', document.documentElement.classList.contains('blogger-dark') ? '#e8e8e8' : '#444444', 'important');
+        }
+      }
+      var lf0 = document.querySelector('iframe.Y5Fgvd');
+      if (lf0) {
+        lf0.style.setProperty('position', 'fixed', 'important');
+        lf0.style.setProperty('left', '280px', 'important');
+        lf0.style.setProperty('top', '64px', 'important');
+        lf0.style.setProperty('width', 'calc(100vw - 280px)', 'important');
+        lf0.style.setProperty('height', 'calc(100dvh - 64px)', 'important');
+        lf0.style.setProperty('z-index', '1', 'important');
+      }
+    }
     var lf = document.querySelector('iframe.Y5Fgvd');
     if (lf) {
       lines.push('Layout iframe src: ' + (lf.getAttribute('src') || 'none'));
@@ -3034,7 +3066,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.124';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.125';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -3061,7 +3093,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.124: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.125: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
