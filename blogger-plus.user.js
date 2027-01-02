@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.214
+// @version      1.9.215
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -3292,7 +3292,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.214';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.215';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -3319,7 +3319,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.214: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.215: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
@@ -3429,6 +3429,7 @@
     var logoEl = document.getElementById('blogger-plus-header-logo'); if (logoEl && !logoEl.dataset.bpLinked) { logoEl.dataset.bpLinked = '1'; logoEl.style.cursor = 'pointer'; logoEl.title = 'Reading List'; logoEl.addEventListener('click', function (event) { if (event.shiftKey) { copyDrawerStructure(); return; } location.href = '/dashboard/reading'; }); }
     document.querySelectorAll('gm-raised-drawer div.kurlme.DQGx6d').forEach(function (lab) { if ((lab.textContent || '').trim() === 'Reading List') { var row = lab.closest('span[role="menuitem"], div[role="menu"]'); if (row) row.style.setProperty('display', 'none', 'important'); } });
     if (location.pathname === '/dashboard/reading') { var ham2 = document.querySelector('header div.gb_od[role="button"]'); if (ham2 && !ham2.dataset.bpCollapse) { ham2.dataset.bpCollapse = '1'; ham2.addEventListener('click', function () { var rs2 = document.getElementById('bp-reading-sidebar'); if (rs2) rs2.style.display = rs2.style.display === 'none' ? '' : 'none'; }); } }
+    document.querySelectorAll('gm-raised-drawer div.kurlme.DQGx6d').forEach(function (lab) { if ((lab.textContent || '').trim() === 'View blog') { var row = lab.closest('span[role="menuitem"], a'); if (row) row.style.setProperty('margin-top', '48px', 'important'); } });
     var rlHeads = document.querySelectorAll('h1, h2');
     for (var rli = 0; rli < rlHeads.length; rli++) { if ((rlHeads[rli].textContent || '').trim() === 'Reading List') rlHeads[rli].style.setProperty('display', 'none', 'important'); }
     if (location.pathname.indexOf('/dashboard/reading/manage') !== -1) {
