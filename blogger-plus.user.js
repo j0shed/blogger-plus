@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.177
+// @version      1.9.178
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -3242,7 +3242,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.177';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.178';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -3269,7 +3269,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.177: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.178: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
@@ -3372,7 +3372,7 @@
       var backBtn = document.querySelector('div.gb_od[role="button"]');
       if (backBtn) {
         backBtn.style.setProperty('display', 'block', 'important');
-        backBtn.style.setProperty('width', '48px', 'important');
+        backBtn.style.setProperty('width', '48px', 'important'); backBtn.style.setProperty('box-sizing', 'border-box', 'important'); backBtn.style.setProperty('padding', '12px', 'important');
         backBtn.style.setProperty('height', '48px', 'important');
         backBtn.style.setProperty('visibility', 'visible', 'important');
         backBtn.style.setProperty('opacity', '1', 'important');
@@ -3399,11 +3399,14 @@
         switchBtns[swi].style.setProperty('background', isAnon ? 'linear-gradient(to right, #e65100 50%, #2a2a2a 50%)' : 'linear-gradient(to right, #2a2a2a 50%, #e65100 50%)', 'important');
         switchBtns[swi].style.setProperty('color', 'transparent', 'important');
         switchBtns[swi].setAttribute('aria-label', isAnon ? 'Anonymous, change to public' : 'Public, change to anonymous');
+        for (var swc = 0; swc < switchBtns[swi].children.length; swc++) {
+          if (switchBtns[swi].children[swc].className !== 'bp-switch-label') switchBtns[swi].children[swc].style.setProperty('display', 'none', 'important');
+        }
         if (!switchBtns[swi].querySelector('.bp-switch-label')) {
           var swLabel = document.createElement('span');
           swLabel.className = 'bp-switch-label';
-          swLabel.textContent = 'Anonymous    Public';
-          swLabel.style.cssText = 'color:#ffffff;font-size:13px;pointer-events:none;white-space:pre;';
+          swLabel.innerHTML = '<span style="flex:1;text-align:center">Anonymous</span><span style="flex:1;text-align:center">Public</span>';
+          swLabel.style.cssText = 'display:flex;width:100%;color:#ffffff;font-size:13px;pointer-events:none;';
           switchBtns[swi].appendChild(swLabel);
         }
       }
@@ -3433,7 +3436,7 @@
           var a = document.createElement('a');
           a.href = row[1];
           a.textContent = row[0];
-          a.style.cssText = 'display:flex;align-items:center;height:48px;padding-left:48px;text-decoration:none;color:' + (row[2] || (darkSide ? '#e8e8e8' : '#202124')) + ';';
+          a.style.cssText = 'display:flex;align-items:center;height:48px;padding-left:48px;text-decoration:none;'; a.style.setProperty('color', row[2] || (darkSide ? '#e8e8e8' : '#202124'), 'important');
           if (row[0] === 'Reading List') {
             a.style.paddingRight = '8px';
             var manage = document.createElement('a');
@@ -3445,7 +3448,7 @@
           side.appendChild(a);
         });
         document.body.appendChild(side);
-        document.body.style.setProperty('padding-left', '280px', 'important');
+        document.body.style.setProperty('padding-left', '280px', 'important'); document.body.style.setProperty('box-sizing', 'border-box', 'important'); document.body.style.setProperty('overflow-x', 'hidden', 'important');
       }
     }
     ensureHeaderLogo();
