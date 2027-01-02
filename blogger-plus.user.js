@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.130
+// @version      1.9.131
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,9 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.131: original Public row hidden.
+// Joshua Jan 1 2027.
+//
 // v1.9.130: logo_blogger image hidden.
 // Joshua Jan 1 2027.
 //
@@ -852,6 +855,7 @@
     '}',
     'span[role="menuitem"] a.Un8wMb { padding-left: 8px !important; }',
     'a.NUK5Wd, .gb_v.gb_Ne, div.E9213c { display: none !important; }',
+    'a.PZtmhf.w42vwd { display: none !important; visibility: hidden !important; }',
     'img[src*="logo_blogger"] { display: none !important; visibility: hidden !important; opacity: 0 !important; }',
     'header img:not(.blogger-plus-logo) { display: none !important; visibility: hidden !important; }',
     'header a.gb_ye, header .gb_hd, header .gb_id { display: none !important; visibility: hidden !important; }',
@@ -3085,7 +3089,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.130';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.131';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -3112,7 +3116,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.130: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.131: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
