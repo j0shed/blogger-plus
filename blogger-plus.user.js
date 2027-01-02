@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.156
+// @version      1.9.157
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,9 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.157: Public offset and colour.
+// Joshua Jan 1 2027.
+//
 // v1.9.156: Public CSS fixed, JS mover off.
 // Joshua Jan 1 2027.
 //
@@ -937,7 +940,7 @@
     '.blogger-plus-public-menuitem { display: block !important; visibility: visible !important; opacity: 1 !important; }',
     'div[jsname="UOx8F"][role="button"] { margin-left: 0 !important; padding-left: 8px !important; transform: none !important; text-align: left !important; } div[jsname="UOx8F"][role="button"] span.MIJMVe::before { content: "\\00a0\\00a0\\00a0" !important; }',
     'gm-raised-drawer select, gm-raised-drawer [role="listbox"], gm-raised-drawer div.hMNMsd { display: none !important; visibility: hidden !important; }',
-    'gm-raised-drawer a.PZtmhf.w42vwd { display: flex !important; visibility: visible !important; position: fixed !important; left: 0 !important; top: 553px !important; width: 256px !important; height: 47px !important; align-items: center !important; padding-left: 8px !important; box-sizing: border-box !important; z-index: 5 !important; background: transparent !important; } gm-raised-drawer a.PZtmhf.w42vwd span.L8lkGc { font-size: 15px !important; font-weight: 400 !important; margin-left: 14px !important; } gm-raised-drawer a.PZtmhf.w42vwd span.DPvwYc { font-size: 24px !important; } gm-raised-drawer a.PZtmhf.w42vwd:hover { background: rgba(128,128,128,0.15) !important; } html.blogger-dark gm-raised-drawer a.PZtmhf.w42vwd { color: #e8e8e8 !important; } div.pXeIKc.JmGqHc[jsname="OlB1Fc"] { margin-bottom: 47px !important; } body:has(#blogger-plus-blogs-btn.blogger-plus-condensed) gm-raised-drawer a.PZtmhf.w42vwd { display: none !important; }',
+    'gm-raised-drawer a.PZtmhf.w42vwd { display: flex !important; visibility: visible !important; position: fixed !important; left: -16px !important; top: 545px !important; width: 256px !important; height: 47px !important; align-items: center !important; padding-left: 8px !important; box-sizing: border-box !important; z-index: 5 !important; background: transparent !important; } gm-raised-drawer a.PZtmhf.w42vwd span.L8lkGc { font-size: 15px !important; font-weight: 400 !important; margin-left: 14px !important; } gm-raised-drawer a.PZtmhf.w42vwd span.DPvwYc { font-size: 24px !important; } gm-raised-drawer a.PZtmhf.w42vwd:hover { background: rgba(128,128,128,0.15) !important; } html.blogger-dark gm-raised-drawer a.PZtmhf.w42vwd, html.blogger-dark gm-raised-drawer a.PZtmhf.w42vwd span { color: #e8e8e8 !important; } html:not(.blogger-dark) gm-raised-drawer a.PZtmhf.w42vwd, html:not(.blogger-dark) gm-raised-drawer a.PZtmhf.w42vwd span { color: #202124 !important; } div.pXeIKc.JmGqHc[jsname="OlB1Fc"] { margin-bottom: 47px !important; } body:has(#blogger-plus-blogs-btn.blogger-plus-condensed) gm-raised-drawer a.PZtmhf.w42vwd { display: none !important; }',
     'img[src*="logo_blogger"] { display: none !important; visibility: hidden !important; opacity: 0 !important; }',
     'header img:not(.blogger-plus-logo) { display: none !important; visibility: hidden !important; }',
     'header a.gb_ye, header .gb_hd, header .gb_id { display: none !important; visibility: hidden !important; }',
@@ -3189,7 +3192,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.156';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.157';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -3216,7 +3219,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.156: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.157: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
