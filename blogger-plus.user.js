@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.175
+// @version      1.9.176
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -3242,7 +3242,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.175';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.176';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -3269,7 +3269,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.175: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.176: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
@@ -3368,6 +3368,23 @@
   window.setInterval(function () {
     if (!document.body) return;
     ensureBlogsButton();
+    if (location.pathname.indexOf('/dashboard/reading/manage') !== -1) {
+      var backBtn = document.querySelector('div.gb_od[role="button"]');
+      if (backBtn) {
+        backBtn.style.setProperty('display', 'block', 'important');
+        backBtn.style.setProperty('width', '48px', 'important');
+        backBtn.style.setProperty('height', '48px', 'important');
+        backBtn.style.setProperty('visibility', 'visible', 'important');
+        backBtn.style.setProperty('opacity', '1', 'important');
+        backBtn.style.setProperty('color', document.documentElement.classList.contains('blogger-dark') ? '#e8e8e8' : '#444444', 'important');
+        var backSvg = backBtn.querySelector('svg');
+        if (backSvg) {
+          backSvg.style.setProperty('display', 'block', 'important');
+          backSvg.style.setProperty('width', '24px', 'important');
+          backSvg.style.setProperty('height', '24px', 'important');
+        }
+      }
+    }
     ensureHeaderLogo();
     ensureStatusPicker();
     ensureNotificationsBell();
