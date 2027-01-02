@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.192
+// @version      1.9.193
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -3264,7 +3264,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.192';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.193';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -3291,7 +3291,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.192: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.193: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
@@ -3459,7 +3459,7 @@
         var darkSide = document.documentElement.classList.contains('blogger-dark');
         side.style.cssText = 'position:fixed;left:0;top:64px;width:256px;height:calc(100dvh - 108px);z-index:1000;padding-top:0;font:14px Roboto,Arial,sans-serif;background:' + (darkSide ? '#1e1e1e' : '#ffffff') + ';color:' + (darkSide ? '#e8e8e8' : '#202124') + ';';
         var rows = [
-          ['+   NEW POST', '/blog/posts/' + lastBlogId, '#f57c00'],
+          ['New Post', '/blog/posts/' + lastBlogId, '#f57c00'],
           ['Posts', '/blog/posts/' + lastBlogId, ''],
           ['Stats', '/blog/stats/' + lastBlogId, ''],
           ['Comments', '/blog/comments/' + lastBlogId, ''],
@@ -3475,9 +3475,9 @@
         rows.forEach(function (row) {
           var a = document.createElement('a');
           a.href = row[1];
-          var icons = {'Posts':'article','Stats':'\ue9e6','Comments':'\ue253','Earnings':'\ue227','Pages':'\ue3e0','Layout':'wysiwyg','Theme':'\ue243','Settings':'\ue8b8','Reading List':'\ue866','Public':'\ue894','View blog':'\ue895'};
-          if (icons[row[0]]) { var ic = document.createElement('span'); ic.textContent = icons[row[0]]; ic.className = 'DPvwYc AgDh2e Ce1Y1c JuSvhf h2VXG'; ic.style.cssText = 'width:40px;margin-left:-40px;text-align:center;font-size:24px;flex:none;font-family:"Material Icons Extended";'; a.appendChild(ic); var tx = document.createElement('span'); tx.textContent = row[0]; a.appendChild(tx); } else a.textContent = row[0];
-          a.style.cssText = 'display:flex;align-items:center;height:48px;padding-left:48px;text-decoration:none;'; a.style.setProperty('color', row[2] || (darkSide ? '#e8e8e8' : '#202124'), 'important');
+          var icons = {'New Post':'\ue145','Posts':'article','Stats':'\ue9e6','Comments':'\ue253','Earnings':'\ue227','Pages':'\ue3e0','Layout':'wysiwyg','Theme':'\ue243','Settings':'\ue8b8','Reading List':'\ue866','Public':'\ue894','View blog':'\ue895'};
+          if (icons[row[0]]) { var ic = document.createElement('span'); ic.textContent = icons[row[0]]; ic.className = 'DPvwYc AgDh2e Ce1Y1c JuSvhf h2VXG'; ic.style.cssText = 'width:40px;padding-right:16px;box-sizing:border-box;font-size:24px;flex:none;font-family:"Material Icons Extended";'; a.appendChild(ic); var tx = document.createElement('span'); tx.textContent = row[0]; a.appendChild(tx); } else a.textContent = row[0];
+          a.style.cssText = 'display:flex;align-items:center;height:48px;padding:12px 0 12px 8px;box-sizing:border-box;text-decoration:none;font:400 16px Roboto,RobotoDraft,Helvetica,Arial,sans-serif;'; a.style.setProperty('color', row[2] || (darkSide ? '#e8e8e8' : '#202124'), 'important');
           if (row[0] === 'Reading List') {
             a.style.paddingRight = '8px';
             var manage = document.createElement('a');
