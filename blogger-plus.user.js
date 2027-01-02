@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.178
+// @version      1.9.179
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -3242,7 +3242,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.178';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.179';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -3269,7 +3269,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.178: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.179: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
@@ -3391,8 +3391,8 @@
       var switchBtns = document.querySelectorAll('button');
       for (var swi = 0; swi < switchBtns.length; swi++) {
         var swText = (switchBtns[swi].textContent || '').trim();
-        if (swText !== 'Change to public' && swText !== 'Change to anonymous') continue;
-        var isAnon = swText === 'Change to public';
+        if (swText.indexOf('Change to public') !== 0 && swText.indexOf('Change to anonymous') !== 0) continue;
+        var isAnon = swText.indexOf('Change to public') === 0;
         switchBtns[swi].style.setProperty('width', '180px', 'important');
         switchBtns[swi].style.setProperty('border-radius', '999px', 'important');
         switchBtns[swi].style.setProperty('border', '1px solid #4a4a4a', 'important');
