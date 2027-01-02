@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.200
+// @version      1.9.201
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -3267,7 +3267,8 @@
     if (document.getElementById('blogger-plus-header-logo')) return;
     var wrap = document.createElement('div');
     wrap.id = 'blogger-plus-header-logo';
-    wrap.setAttribute('aria-hidden', 'true');
+    wrap.title = 'Reading List'; wrap.setAttribute('aria-label', 'Reading List'); wrap.style.cursor = 'pointer';
+    wrap.addEventListener('click', function (event) { if (event.shiftKey) { copyDrawerStructure(); return; } var bid = ''; try { bid = localStorage.getItem('blogger-plus-last-blog-id') || ''; } catch (e) {} location.href = bid ? '/blog/reading/' + bid : '/dashboard/reading/manage'; });
     var img = document.createElement('img');
     img.className = 'blogger-plus-logo';
     img.src = 'https://draft.blogger.com/favicon.ico';
@@ -3288,7 +3289,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.200';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.201';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -3315,7 +3316,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.200: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.201: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
@@ -3416,6 +3417,8 @@
     try {
     try { ensureBlogsButton(); } catch (e) {}
     try { ensureToggle(); } catch (e) {}
+    var rlHeads = document.querySelectorAll('h1, h2');
+    for (var rli = 0; rli < rlHeads.length; rli++) { if ((rlHeads[rli].textContent || '').trim() === 'Reading List') rlHeads[rli].style.setProperty('display', 'none', 'important'); }
     if (location.pathname.indexOf('/dashboard/reading/manage') !== -1) {
       var backBtn = document.querySelector('div.gb_od[role="button"]');
       if (backBtn) {
@@ -3504,14 +3507,6 @@
           var icons = {'New Post':'\ue145','Posts':'article','Stats':'\ue9e6','Comments':'\ue253','Earnings':'\ue227','Pages':'\ue3e0','Layout':'wysiwyg','Theme':'\ue243','Settings':'\ue8b8','Reading List':'\ue866','Public':'\ue894','View blog':'\ue895'};
           if (icons[row[0]]) { var ic = document.createElement('span'); ic.textContent = icons[row[0]]; ic.className = 'DPvwYc AgDh2e Ce1Y1c JuSvhf h2VXG'; ic.style.cssText = 'width:40px;padding-right:16px;box-sizing:border-box;font-size:24px;flex:none;font-family:"Material Icons Extended";'; a.appendChild(ic); var tx = document.createElement('span'); tx.textContent = row[0]; a.appendChild(tx); } else a.textContent = row[0];
           a.style.cssText = 'display:flex;align-items:center;height:48px;padding:12px 0 12px 8px;box-sizing:border-box;text-decoration:none;font:400 16px Roboto,RobotoDraft,Helvetica,Arial,sans-serif;'; a.style.setProperty('color', row[2] || (darkSide ? '#e8e8e8' : '#202124'), 'important');
-          if (row[0] === 'Reading List') {
-            a.style.paddingRight = '8px';
-            var manage = document.createElement('a');
-            manage.href = '/dashboard/reading/manage';
-            manage.textContent = '\u270E'; manage.title = 'Manage'; manage.setAttribute('aria-label', 'Manage'); manage.style.fontSize = '16px';
-            manage.style.cssText = 'margin-left:auto;font-size:18px;color:#ffffff;text-decoration:none;transform:scaleX(-1);display:inline-block;';
-            a.appendChild(manage);
-          }
           side.appendChild(a);
         });
         document.body.appendChild(side);
