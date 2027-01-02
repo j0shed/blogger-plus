@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.183
+// @version      1.9.184
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -3243,7 +3243,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.183';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.184';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -3270,7 +3270,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.183: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.184: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
@@ -3416,7 +3416,7 @@
       for (var hei = 0; hei < headEls.length; hei++) {
         var hetx = (headEls[hei].textContent || '').trim();
         if (hetx === "Manage Blogs I'm Following" || hetx.indexOf('These are the blogs and sites you are following.') === 0) headEls[hei].style.setProperty('display', 'none', 'important');
-        if (hetx === 'Add' && headEls[hei].getBoundingClientRect().left > 600) { headEls[hei].textContent = '+ Add blog'; }
+        if ((hetx === 'Add' || hetx === '+ Add blog' || hetx === '+') && headEls[hei].getBoundingClientRect().left > 600) { headEls[hei].textContent = '+'; headEls[hei].title = 'Add blog'; headEls[hei].setAttribute('aria-label', 'Add blog'); headEls[hei].style.setProperty('position', 'fixed', 'important'); headEls[hei].style.setProperty('left', '288px', 'important'); headEls[hei].style.setProperty('top', '8px', 'important'); headEls[hei].style.setProperty('width', '48px', 'important'); headEls[hei].style.setProperty('height', '48px', 'important'); headEls[hei].style.setProperty('font-size', '28px', 'important'); headEls[hei].style.setProperty('text-align', 'center', 'important'); headEls[hei].style.setProperty('line-height', '48px', 'important'); headEls[hei].style.setProperty('z-index', '9999', 'important'); }
       }
       var statusEls = document.querySelectorAll('div, span');
       for (var sei = 0; sei < statusEls.length; sei++) {
