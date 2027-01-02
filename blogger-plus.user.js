@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.186
+// @version      1.9.187
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -3243,7 +3243,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.186';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.187';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -3270,7 +3270,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.186: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.187: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
@@ -3453,8 +3453,9 @@
         rows.forEach(function (row) {
           var a = document.createElement('a');
           a.href = row[1];
-          var icons = {'Posts':'\uD83D\uDCC4','Stats':'\uD83D\uDCCA','Comments':'\uD83D\uDCAC','Earnings':'$','Pages':'\uD83D\uDCD1','Layout':'\u25A6','Theme':'\uD83C\uDFA8','Settings':'\u2699','Reading List':'\uD83D\uDCDA','Public':'\uD83C\uDF10','View blog':'\uD83D\uDC41'};
-          if (icons[row[0]]) { var ic = document.createElement('span'); ic.textContent = icons[row[0]]; ic.style.cssText = 'width:40px;margin-left:-40px;text-align:center;font-size:18px;flex:none;'; a.appendChild(ic); var tx = document.createElement('span'); tx.textContent = row[0]; a.appendChild(tx); } else a.textContent = row[0];
+          if (!document.getElementById('bp-material-icons')) { var mf = document.createElement('link'); mf.id = 'bp-material-icons'; mf.rel = 'stylesheet'; mf.href = 'https://fonts.googleapis.com/icon?family=Material+Icons'; document.head.appendChild(mf); }
+          var icons = {'Posts':'description','Stats':'bar_chart','Comments':'comment','Earnings':'attach_money','Pages':'insert_drive_file','Layout':'dashboard','Theme':'palette','Settings':'settings','Reading List':'chrome_reader_mode','Public':'public','View blog':'visibility'};
+          if (icons[row[0]]) { var ic = document.createElement('span'); ic.textContent = icons[row[0]]; ic.className = 'material-icons'; ic.style.cssText = 'width:40px;margin-left:-40px;text-align:center;font-size:24px;flex:none;font-family:"Material Icons";'; a.appendChild(ic); var tx = document.createElement('span'); tx.textContent = row[0]; a.appendChild(tx); } else a.textContent = row[0];
           a.style.cssText = 'display:flex;align-items:center;height:48px;padding-left:48px;text-decoration:none;'; a.style.setProperty('color', row[2] || (darkSide ? '#e8e8e8' : '#202124'), 'important');
           if (row[0] === 'Reading List') {
             a.style.paddingRight = '8px';
