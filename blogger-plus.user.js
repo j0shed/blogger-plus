@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.136
+// @version      1.9.137
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,9 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.137: transitions off, dump analysis.
+// Joshua Jan 1 2027.
+//
 // v1.9.136: New Post icon right, headings white.
 // Joshua Jan 1 2027.
 //
@@ -870,7 +873,8 @@
     '}',
     'span[role="menuitem"] a.Un8wMb { padding-left: 8px !important; }',
     'a.NUK5Wd, .gb_v.gb_Ne, div.E9213c { display: none !important; }',
-    'div[jsname="UOx8F"][role="button"] { padding-left: 14px !important; } html.blogger-dark div.kurlme.DQGx6d, html.blogger-dark span.L8lkGc { color: #e8e8e8 !important; }',
+    'gm-raised-drawer *, gm-raised-drawer { transition: none !important; animation: none !important; } html.blogger-dark gm-raised-drawer a.Un8wMb, html.blogger-dark gm-raised-drawer span[role="menuitem"] { color: #e8e8e8 !important; }',
+    'div[jsname="UOx8F"][role="button"] { padding-left: 20px !important; } html.blogger-dark div.kurlme.DQGx6d, html.blogger-dark span.L8lkGc { color: #e8e8e8 !important; }',
     '.blogger-plus-public-menuitem { display: block !important; visibility: visible !important; opacity: 1 !important; } div[jsname="UOx8F"][role="button"] { column-gap: 12px !important; }',
     'div[jsname="UOx8F"][role="button"] { margin-left: -8px !important; padding-left: 8px !important; transform: none !important; text-align: left !important; }',
     'gm-raised-drawer select, gm-raised-drawer [role="listbox"], gm-raised-drawer div.hMNMsd { display: none !important; visibility: hidden !important; }',
@@ -2477,6 +2481,25 @@
         }
       } catch (e) { lines.push('Layout iframe access: error ' + e.message); }
     }
+    lines.push('Flash analysis:');
+    var np = document.querySelectorAll('div[jsname="UOx8F"][role="button"]');
+    for (var npi = 0; npi < np.length; npi++) {
+      var nr = np[npi].getBoundingClientRect();
+      var ns = window.getComputedStyle(np[npi]);
+      lines.push('  NewPost rect left=' + Math.round(nr.left) + ' top=' + Math.round(nr.top) + ' w=' + Math.round(nr.width) + ' paddingLeft=' + ns.paddingLeft + ' marginLeft=' + ns.marginLeft + ' color=' + ns.color + ' transition=' + ns.transition);
+      var kids = np[npi].querySelectorAll('*');
+      for (var ki = 0; ki < kids.length && ki < 10; ki++) {
+        var kr = kids[ki].getBoundingClientRect();
+        lines.push('    kid ' + describeElement(kids[ki]) + ' rect left=' + Math.round(kr.left) + ' w=' + Math.round(kr.width));
+      }
+    }
+    var navs = document.querySelectorAll('div.kurlme.DQGx6d');
+    for (var nvi = 0; nvi < navs.length && nvi < 20; nvi++) {
+      var vr = navs[nvi].getBoundingClientRect();
+      if (vr.width === 0) continue;
+      var vs = window.getComputedStyle(navs[nvi]);
+      lines.push('  Nav ' + navs[nvi].textContent.trim() + ' left=' + Math.round(vr.left) + ' color=' + vs.color + ' transition=' + vs.transition);
+    }
     return lines.join('\n');
   }
 
@@ -3108,7 +3131,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.136';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.137';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -3135,7 +3158,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.136: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.137: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
