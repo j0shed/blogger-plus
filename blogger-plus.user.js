@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.197
+// @version      1.9.198
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -3288,7 +3288,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.197';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.198';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -3315,7 +3315,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.197: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.198: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
@@ -3413,6 +3413,7 @@
   var pickerWatchdogTicks = 0;
   window.setInterval(function () {
     if (!document.body) return;
+    try {
     try { ensureBlogsButton(); } catch (e) {}
     try { ensureToggle(); } catch (e) {}
     if (location.pathname.indexOf('/dashboard/reading/manage') !== -1) {
@@ -3462,7 +3463,7 @@
       for (var hei = 0; hei < headEls.length; hei++) {
         var hetx = (headEls[hei].textContent || '').trim();
         if (hetx === "Manage Blogs I'm Following" || hetx.indexOf('These are the blogs and sites you are following.') === 0) headEls[hei].style.setProperty('display', 'none', 'important');
-        if ((hetx === 'Add' || hetx === '+ Add blog' || hetx === '+') && headEls[hei].getBoundingClientRect().left > 600) { var addBtn = headEls[hei].closest('button, [role="button"], a') || headEls[hei]; addBtn.style.setProperty('font-size', '0', 'important'); if (!addBtn.querySelector('.bp-add-plus')) { var bpPlus = document.createElement('span'); bpPlus.className = 'bp-add-plus'; bpPlus.textContent = '+'; bpPlus.style.cssText = 'font-size:28px;pointer-events:none;color:inherit'; addBtn.appendChild(bpPlus); } addBtn.title = 'Add blog'; addBtn.setAttribute('aria-label', 'Add blog'); addBtn.style.setProperty('position', 'fixed', 'important'); addBtn.style.setProperty('left', '288px', 'important'); addBtn.style.setProperty('top', '8px', 'important'); addBtn.style.setProperty('width', '48px', 'important'); addBtn.style.setProperty('height', '48px', 'important'); addBtn.style.setProperty('font-size', '28px', 'important'); addBtn.style.setProperty('text-align', 'center', 'important'); addBtn.style.setProperty('line-height', '48px', 'important'); addBtn.style.setProperty('z-index', '9999', 'important'); addBtn.style.setProperty('cursor', 'pointer', 'important'); if (!addBtn.dataset.bpTip) { addBtn.dataset.bpTip = '1'; addBtn.addEventListener('mouseenter', function () { var tip = document.createElement('div'); tip.id = 'bp-add-tip'; tip.textContent = 'Add blog'; tip.style.cssText = 'position:fixed;left:288px;top:60px;background:#2a2a2a;color:#ffffff;border:1px solid #4a4a4a;padding:4px 8px;border-radius:4px;font-size:12px;z-index:10000;pointer-events:none'; document.body.appendChild(tip); }); addBtn.addEventListener('mouseleave', function () { var tip = document.getElementById('bp-add-tip'); if (tip) tip.remove(); }); } }
+        if ((hetx === 'Add' || hetx === '+ Add blog' || hetx === '+') && headEls[hei].getBoundingClientRect().left > 600) { var addBtn = headEls[hei].closest('button, [role="button"], a') || headEls[hei]; addBtn.style.setProperty('font-size', '0', 'important'); if (!addBtn.querySelector('.bp-add-plus')) { var bpPlus = document.createElement('span'); bpPlus.className = 'bp-add-plus'; bpPlus.textContent = '+'; bpPlus.style.cssText = 'font-size:28px;pointer-events:none;color:inherit'; addBtn.appendChild(bpPlus); } addBtn.title = 'Add blog'; addBtn.setAttribute('aria-label', 'Add blog'); addBtn.style.setProperty('position', 'fixed', 'important'); addBtn.style.setProperty('left', '288px', 'important'); addBtn.style.setProperty('top', '8px', 'important'); addBtn.style.setProperty('width', '48px', 'important'); addBtn.style.setProperty('height', '48px', 'important');  addBtn.style.setProperty('text-align', 'center', 'important'); addBtn.style.setProperty('line-height', '48px', 'important'); addBtn.style.setProperty('z-index', '9999', 'important'); addBtn.style.setProperty('cursor', 'pointer', 'important'); if (!addBtn.dataset.bpTip) { addBtn.dataset.bpTip = '1'; addBtn.addEventListener('mouseenter', function () { var tip = document.createElement('div'); tip.id = 'bp-add-tip'; tip.textContent = 'Add blog'; tip.style.cssText = 'position:fixed;left:288px;top:60px;background:#2a2a2a;color:#ffffff;border:1px solid #4a4a4a;padding:4px 8px;border-radius:4px;font-size:12px;z-index:10000;pointer-events:none'; document.body.appendChild(tip); }); addBtn.addEventListener('mouseleave', function () { var tip = document.getElementById('bp-add-tip'); if (tip) tip.remove(); }); } }
       }
       var statusEls = document.querySelectorAll('div, span');
       for (var sei = 0; sei < statusEls.length; sei++) {
@@ -3572,5 +3573,6 @@
         document.body.appendChild(bar);
       }
     }
+    } catch (e) { document.title = 'Blogger Plus error: ' + e.message; }
   }, 250);
 })();
