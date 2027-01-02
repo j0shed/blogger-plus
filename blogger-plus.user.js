@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.117
+// @version      1.9.118
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,9 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.118: layout page dump in shift click.
+// Joshua Jan 1 2027.
+//
 // v1.9.117: layout revert removed.
 // Joshua Jan 1 2027.
 //
@@ -2340,6 +2343,25 @@
       if (rr.width === 0) continue;
       lines.push('  ' + describeElement(rows[ri]) + ' rect left=' + Math.round(rr.left) + ' top=' + Math.round(rr.top) + ' w=' + Math.round(rr.width) + ' h=' + Math.round(rr.height));
     }
+    if (location.pathname.indexOf('/layout/') !== -1) {
+      lines.push('Layout editor examination:');
+      lines.push('Path: ' + location.pathname);
+      var mains = deepQueryAll('.MCcOAc > *');
+      for (var mi = 0; mi < mains.length; mi++) {
+        var mr = mains[mi].getBoundingClientRect();
+        var ms = window.getComputedStyle(mains[mi]);
+        lines.push('  Main child: ' + describeElement(mains[mi]) + ' rect left=' + Math.round(mr.left) + ' top=' + Math.round(mr.top) + ' w=' + Math.round(mr.width) + ' h=' + Math.round(mr.height) + ' bg=' + ms.backgroundColor + ' color=' + ms.color + ' border=' + ms.borderTopWidth + '/' + ms.borderBottomWidth);
+        lines.push(treeLines(mains[mi], 1, 4).join('\n'));
+      }
+      var gadgets = deepQueryAll('[class*="gadget"], [class*="layout"], [class*="widget"], iframe');
+      lines.push('Layout candidates: ' + gadgets.length);
+      for (var gi = 0; gi < gadgets.length && gi < 80; gi++) {
+        var gr = gadgets[gi].getBoundingClientRect();
+        if (gr.width === 0 && gr.height === 0) continue;
+        var gs = window.getComputedStyle(gadgets[gi]);
+        lines.push('  ' + describeElement(gadgets[gi]) + ' rect left=' + Math.round(gr.left) + ' top=' + Math.round(gr.top) + ' w=' + Math.round(gr.width) + ' h=' + Math.round(gr.height) + ' bg=' + gs.backgroundColor + ' color=' + gs.color);
+      }
+    }
     return lines.join('\n');
   }
 
@@ -2971,7 +2993,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.117';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.118';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -2998,7 +3020,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.117: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.118: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
