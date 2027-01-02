@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.172
+// @version      1.9.173
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -1187,7 +1187,8 @@
   }
 
   function ensureToggle() {
-    if (toggleBtn || !document.body) return;
+    if (!document.body) return;
+    if (toggleBtn && toggleBtn.isConnected) return;
     toggleBtn = document.createElement('button');
     toggleBtn.id = 'blogger-dark-toggle';
     toggleBtn.type = 'button';
@@ -3235,7 +3236,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.172';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.173';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -3262,7 +3263,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.172: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.173: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
