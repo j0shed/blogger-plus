@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.133
+// @version      1.9.134
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,9 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.134: nbsp removed, Public locked.
+// Joshua Jan 1 2027.
+//
 // v1.9.133: New Post text locked.
 // Joshua Jan 1 2027.
 //
@@ -861,6 +864,7 @@
     '}',
     'span[role="menuitem"] a.Un8wMb { padding-left: 8px !important; }',
     'a.NUK5Wd, .gb_v.gb_Ne, div.E9213c { display: none !important; }',
+    '.blogger-plus-public-menuitem { display: block !important; visibility: visible !important; opacity: 1 !important; } div[jsname="UOx8F"][role="button"] { column-gap: 12px !important; }',
     'div[jsname="UOx8F"][role="button"] { margin-left: -8px !important; padding-left: 8px !important; transform: none !important; text-align: left !important; }',
     'gm-raised-drawer select, gm-raised-drawer [role="listbox"], gm-raised-drawer div.hMNMsd { display: none !important; visibility: hidden !important; }',
     'a.PZtmhf.w42vwd { display: none !important; visibility: hidden !important; }',
@@ -3097,7 +3101,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.133';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.134';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -3124,7 +3128,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.133: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.134: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
@@ -3237,19 +3241,6 @@
       if (tips[ti].children.length === 0 && tx.length > 2 && tx.length < 60 && /^(Apply labels|Share|Revert to draft|View|Labels)/.test(tx)) {
         var pr = tips[ti].parentElement;
         if (pr) { pr.style.setProperty('background', '#2e2e2e', 'important'); pr.style.setProperty('border', '1px solid rgba(255,255,255,0.25)', 'important'); pr.style.setProperty('border-radius', '6px', 'important'); pr.style.setProperty('padding', '6px 10px', 'important'); }
-      }
-    }
-    var npBtns = document.querySelectorAll('div[jsname="UOx8F"][role="button"]');
-    for (var nb = 0; nb < npBtns.length; nb++) {
-      if (npBtns[nb].dataset.bpNbsp) continue;
-      var walker = document.createTreeWalker(npBtns[nb], NodeFilter.SHOW_TEXT);
-      var node;
-      while ((node = walker.nextNode())) {
-        if (node.nodeValue.indexOf('New Post') !== -1) {
-          node.nodeValue = node.nodeValue.replace('New Post', '\u00a0\u00a0\u00a0New Post');
-          npBtns[nb].dataset.bpNbsp = '1';
-          break;
-        }
       }
     }
     if (blogsBtn) {
