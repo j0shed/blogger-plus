@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.257
+// @version      1.9.258
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -716,6 +716,7 @@
     'html.blogger-dark [role="dialog"]:not([aria-label="navigational drawer"]) *:not(img):not(video):not(svg):not(canvas):not(iframe),',
     'html.blogger-dark [role="alertdialog"] *:not(img):not(video):not(svg):not(canvas):not(iframe) { background-color: #1f1f1f !important; }',
     'html.blogger-dark [role="menu"] *, html.blogger-dark [role="listbox"] *, html.blogger-dark [role="tooltip"] { background-color: #1f1f1f !important; color: #e8e8e8 !important; }',
+    'html.blogger-dark body > div[style*="position: absolute"], html.blogger-dark body > div[style*="position:absolute"] { background-color: #1f1f1f !important; color: #e8e8e8 !important; }',
     'html.blogger-dark * { border-color: #333842 !important; }',
     'html.blogger-dark *, html.blogger-dark *::before, html.blogger-dark *::after { box-shadow: none !important; }',
     // Header: Main menu button must be a plain hamburger, not a logo.
@@ -1124,7 +1125,7 @@
     'body { background-color: #1e1e1e !important; color: #e8e8e8 !important; }',
     'a { color: #8ab4f8 !important; }',
     '::selection { background: #f57c00 !important; color: #ffffff !important; }',
-    'img, video { filter: none !important; }'
+    'img, video { filter: none !important; }', '[role="dialog"], [role="menu"], [role="listbox"] { background-color: #1f1f1f !important; color: #e8e8e8 !important; }'
   ].join('\n');
 
   var IFRAME_AGGRESSIVE_CSS = [
@@ -3292,7 +3293,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.257';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.258';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -3319,7 +3320,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.257: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.258: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
