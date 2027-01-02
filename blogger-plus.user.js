@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.188
+// @version      1.9.189
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -1189,7 +1189,7 @@
 
   function ensureToggle() {
     if (!document.body) return;
-    if (toggleBtn && toggleBtn.isConnected) { toggleBtn.style.setProperty('z-index', '10001', 'important'); toggleBtn.style.setProperty('visibility', 'visible', 'important'); toggleBtn.style.setProperty('opacity', '1', 'important'); toggleBtn.style.setProperty('color', document.documentElement.classList.contains('blogger-dark') ? '#e8e8e8' : '#444444', 'important'); return; }
+    if (toggleBtn && toggleBtn.isConnected) { toggleBtn.style.setProperty('position', 'fixed', 'important'); toggleBtn.style.setProperty('right', '107px', 'important'); toggleBtn.style.setProperty('top', '12px', 'important'); toggleBtn.style.setProperty('width', '40px', 'important'); toggleBtn.style.setProperty('height', '40px', 'important'); toggleBtn.style.setProperty('z-index', '10001', 'important'); toggleBtn.style.setProperty('visibility', 'visible', 'important'); toggleBtn.style.setProperty('opacity', '1', 'important'); toggleBtn.style.setProperty('color', document.documentElement.classList.contains('blogger-dark') ? '#e8e8e8' : '#444444', 'important'); return; }
     toggleBtn = document.createElement('button');
     toggleBtn.id = 'blogger-dark-toggle';
     toggleBtn.type = 'button';
@@ -3243,7 +3243,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.188';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.189';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -3270,7 +3270,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.188: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.189: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
@@ -3463,7 +3463,7 @@
             var manage = document.createElement('a');
             manage.href = '/dashboard/reading/manage';
             manage.textContent = '\u270E'; manage.title = 'Manage'; manage.setAttribute('aria-label', 'Manage'); manage.style.fontSize = '16px';
-            manage.style.cssText = 'margin-left:auto;font-size:12px;color:#8ab4f8;text-decoration:none;';
+            manage.style.cssText = 'margin-left:auto;font-size:18px;color:#8ab4f8;text-decoration:none;';
             a.appendChild(manage);
           }
           side.appendChild(a);
