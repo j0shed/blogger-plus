@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.208
+// @version      1.9.209
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -3270,7 +3270,7 @@
     var wrap = document.createElement('div');
     wrap.id = 'blogger-plus-header-logo';
     wrap.title = 'Reading List'; wrap.setAttribute('aria-label', 'Reading List'); wrap.style.cursor = 'pointer';
-    wrap.addEventListener('click', function (event) { if (event.shiftKey) { copyDrawerStructure(); return; } var bid = ''; try { bid = localStorage.getItem('blogger-plus-last-blog-id') || ''; } catch (e) {} location.href = bid ? '/blog/reading/' + bid : '/dashboard/reading/manage'; });
+    wrap.addEventListener('click', function (event) { if (event.shiftKey) { copyDrawerStructure(); return; } var bid = ''; try { bid = localStorage.getItem('blogger-plus-last-blog-id') || ''; } catch (e) {} location.href = '/dashboard/reading'; });
     var img = document.createElement('img');
     img.className = 'blogger-plus-logo';
     img.src = 'https://draft.blogger.com/favicon.ico';
@@ -3291,7 +3291,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.208';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.209';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -3318,7 +3318,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.208: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.209: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
@@ -3420,6 +3420,9 @@
     try { ensureBlogsButton(); } catch (e) {}
     try { ensureToggle(); } catch (e) {}
     document.querySelectorAll('div[jsname="UOx8F"][role="button"]').forEach(function (np) { np.removeAttribute('title'); });
+    document.querySelectorAll('a[href*="/blog/reading/"]').forEach(function (a) { if ((a.textContent || '').indexOf('Reading List') !== -1) a.href = '/dashboard/reading'; });
+    document.querySelectorAll('div, span').forEach(function (el) { if ((el.textContent || '').trim() === 'Select a blog' && el.children.length === 0) el.textContent = 'Reading Mode'; });
+    if (location.pathname === '/dashboard/reading' && !document.getElementById('bp-reading-sidebar')) { var names = []; document.querySelectorAll('.KYXMTd').forEach(function (el) { var tx = (el.textContent || '').trim(); if (tx && names.indexOf(tx) === -1) names.push(tx); }); var rs = document.createElement('nav'); rs.id = 'bp-reading-sidebar'; rs.setAttribute('aria-label', 'Reading Mode'); var darkRs = document.documentElement.classList.contains('blogger-dark'); rs.style.cssText = 'position:fixed;left:0;top:64px;width:256px;height:calc(100dvh - 108px);overflow-y:auto;z-index:1001;background:' + (darkRs ? '#1e1e1e' : '#ffffff') + ';color:' + (darkRs ? '#e8e8e8' : '#202124') + ';font:14px Roboto,Arial,sans-serif;padding:8px 0'; var hd = document.createElement('div'); hd.textContent = 'Reading Mode'; hd.style.cssText = 'padding:10px 16px;font-weight:700'; rs.appendChild(hd); (names.length ? names : ['All Blogs']).forEach(function (n) { var a = document.createElement('a'); a.textContent = n; a.href = '/dashboard/reading'; a.style.cssText = 'display:block;padding:8px 16px;color:inherit;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'; rs.appendChild(a); }); var mg = document.createElement('a'); mg.textContent = 'MANAGE'; mg.href = '/dashboard/reading/manage'; mg.style.cssText = 'display:block;padding:10px 16px;font-size:12px;letter-spacing:1px;color:inherit;text-decoration:none;opacity:0.8'; rs.appendChild(mg); document.body.appendChild(rs); document.body.style.setProperty('padding-left', '280px', 'important'); }
     var rlHeads = document.querySelectorAll('h1, h2');
     for (var rli = 0; rli < rlHeads.length; rli++) { if ((rlHeads[rli].textContent || '').trim() === 'Reading List') rlHeads[rli].style.setProperty('display', 'none', 'important'); }
     if (location.pathname.indexOf('/dashboard/reading/manage') !== -1) {
@@ -3500,7 +3503,7 @@
           ['Layout', '/blog/layout/' + lastBlogId, ''],
           ['Theme', '/blog/themes/' + lastBlogId, ''],
           ['Settings', '/blog/settings/' + lastBlogId, ''],
-          ['Reading List', '/blog/reading/' + lastBlogId, ''],
+          ['Reading List', '/dashboard/reading', ''],
           ['Public', '/dashboard/reading/manage', ''],
           ['View blog', '/blog/reading/' + lastBlogId, '#00838f']
         ];
