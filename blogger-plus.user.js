@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.199
+// @version      1.9.200
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -3288,7 +3288,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.199';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.200';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -3315,7 +3315,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.199: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.200: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
@@ -3509,7 +3509,7 @@
             var manage = document.createElement('a');
             manage.href = '/dashboard/reading/manage';
             manage.textContent = '\u270E'; manage.title = 'Manage'; manage.setAttribute('aria-label', 'Manage'); manage.style.fontSize = '16px';
-            manage.style.cssText = 'margin-left:auto;font-size:18px;color:#fdd835;text-decoration:none;transform:scaleX(-1);display:inline-block;';
+            manage.style.cssText = 'margin-left:auto;font-size:18px;color:#ffffff;text-decoration:none;transform:scaleX(-1);display:inline-block;';
             a.appendChild(manage);
           }
           side.appendChild(a);
