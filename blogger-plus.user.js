@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.123
+// @version      1.9.124
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,9 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.124: dark layout gadgets inside iframe.
+// Joshua Jan 1 2027.
+//
 // v1.9.123: layout iframe access dump.
 // Joshua Jan 1 2027.
 //
@@ -3031,7 +3034,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.123';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.124';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -3058,7 +3061,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.123: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.124: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
@@ -3077,6 +3080,28 @@
       // Ignore: colour scheme is cosmetic only.
     }
     ensureToggle();
+    var lf = document.querySelector('iframe.Y5Fgvd');
+    if (lf) {
+      try {
+        var ld = lf.contentDocument;
+        if (ld && ld.head) {
+          var ls = ld.getElementById('blogger-plus-layout-dark');
+          var dark = document.documentElement.classList.contains('blogger-dark');
+          if (dark && !ls) {
+            ls = ld.createElement('style');
+            ls.id = 'blogger-plus-layout-dark';
+            ls.textContent = 'body{background:#1e1e1e!important;color:#e8e8e8!important}' +
+              '.section{border-color:#4a4a4a!important}' +
+              '.draggable-widget{background:#2a2a2a!important;border:1px solid #4a4a4a!important}' +
+              '.widget-wrap1{background:linear-gradient(to right,#5a5a5a 12px,transparent 12px)!important}' +
+              '.add_widget{border:1px dashed #6a6a6a!important}' +
+              '.add-icon{filter:invert(1)!important}' +
+              'a{color:#8ab4f8!important}';
+            ld.head.appendChild(ls);
+          } else if (!dark && ls) { ls.remove(); }
+        }
+      } catch (e) {}
+    }
     ensureBlogsButton();
     ensureHeaderLogo();
     ensureStatusPicker();
