@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.222
+// @version      1.9.223
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -3292,7 +3292,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.222';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.223';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -3319,7 +3319,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.222: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.223: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
@@ -3428,9 +3428,8 @@
     if (location.pathname === '/dashboard/reading') { document.querySelectorAll('gm-raised-drawer').forEach(function (d) { d.style.setProperty('visibility', 'hidden', 'important'); }); var ham = document.querySelector('header div.gb_od[role="button"]'); if (ham) { ham.style.setProperty('position', 'fixed', 'important'); ham.style.setProperty('left', '-4px', 'important'); ham.style.setProperty('top', '8px', 'important'); ham.style.setProperty('margin-left', '0', 'important'); ham.style.setProperty('z-index', '10002', 'important'); } if (!document.getElementById('bp-settings-btn')) { var sb = document.createElement('button'); sb.id = 'bp-settings-btn'; sb.type = 'button'; sb.textContent = '\ue8b8'; sb.title = 'Settings'; sb.setAttribute('aria-label', 'Settings'); sb.style.cssText = 'position:fixed;right:154px;top:12px;width:40px;height:40px;border:none;background:transparent;color:inherit;font-family:"Material Icons Extended";font-size:24px;cursor:pointer;z-index:10002'; sb.addEventListener('click', function () { var bid3 = ''; try { bid3 = localStorage.getItem('blogger-plus-last-blog-id') || ''; } catch (e) {} location.href = bid3 ? '/blog/settings/' + bid3 : '/dashboard/reading'; }); document.body.appendChild(sb); } }
     var logoEl = document.getElementById('blogger-plus-header-logo'); if (logoEl && !logoEl.dataset.bpLinked) { logoEl.dataset.bpLinked = '1'; logoEl.style.cursor = 'pointer'; logoEl.title = 'Reading List'; logoEl.addEventListener('click', function (event) { if (event.shiftKey) { copyDrawerStructure(); return; } location.href = '/dashboard/reading'; }); }
     document.querySelectorAll('gm-raised-drawer div.kurlme.DQGx6d').forEach(function (lab) { if ((lab.textContent || '').trim() === 'Reading List') { var row = lab.closest('span[role="menuitem"], div[role="menu"]'); if (row) row.style.setProperty('display', 'none', 'important'); } });
-    if (location.pathname === '/dashboard/reading') { var ham2 = document.querySelector('header div.gb_od[role="button"]'); if (ham2 && !ham2.dataset.bpCollapse) { ham2.dataset.bpCollapse = '1'; ham2.addEventListener('click', function () { var rs2 = document.getElementById('bp-reading-sidebar'); if (rs2) { rs2.dataset.collapsed = rs2.dataset.collapsed === '1' ? '' : '1'; rs2.style.display = rs2.dataset.collapsed === '1' ? 'none' : ''; } }); } }
+    if (location.pathname === '/dashboard/reading') { var ham2 = document.querySelector('header div.gb_od[role="button"]'); if (ham2 && !ham2.dataset.bpCollapse) { ham2.dataset.bpCollapse = '1'; ham2.addEventListener('click', function () { document.documentElement.classList.toggle('bp-reading-collapsed'); }); } }
     document.querySelectorAll('gm-raised-drawer div.kurlme.DQGx6d').forEach(function (lab) { if ((lab.textContent || '').trim() === 'View blog') { var row = lab.closest('span[role="menuitem"], a'); if (row) row.style.setProperty('margin-top', '48px', 'important'); } });
-    var rsStay = document.getElementById('bp-reading-sidebar'); if (rsStay && rsStay.dataset.collapsed !== '1') rsStay.style.display = '';
     var rlHeads = document.querySelectorAll('h1, h2');
     for (var rli = 0; rli < rlHeads.length; rli++) { if ((rlHeads[rli].textContent || '').trim() === 'Reading List') rlHeads[rli].style.setProperty('display', 'none', 'important'); }
     if (location.pathname.indexOf('/dashboard/reading/manage') !== -1) {
