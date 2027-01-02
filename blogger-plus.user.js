@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.198
+// @version      1.9.199
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -966,7 +966,7 @@
     'gm-raised-drawer select, gm-raised-drawer [role="listbox"], gm-raised-drawer div.hMNMsd { display: none !important; visibility: hidden !important; }',
     'gm-raised-drawer a.PZtmhf.w42vwd { display: flex !important; visibility: visible !important; position: fixed !important; left: -16px !important; top: 537px !important; width: 256px !important; height: 47px !important; align-items: center !important; padding-left: 8px !important; box-sizing: border-box !important; z-index: 5 !important; background: transparent !important; } gm-raised-drawer a.PZtmhf.w42vwd span.L8lkGc { font-size: 15px !important; font-weight: 400 !important; margin-left: 14px !important; } gm-raised-drawer a.PZtmhf.w42vwd span.DPvwYc { font-size: 24px !important; } gm-raised-drawer a.PZtmhf.w42vwd:hover { background: rgba(128,128,128,0.15) !important; } html.blogger-dark gm-raised-drawer a.PZtmhf.w42vwd, html.blogger-dark gm-raised-drawer a.PZtmhf.w42vwd span { color: #e8e8e8 !important; } html:not(.blogger-dark) gm-raised-drawer a.PZtmhf.w42vwd, html:not(.blogger-dark) gm-raised-drawer a.PZtmhf.w42vwd span { color: #202124 !important; } div.pXeIKc.JmGqHc[jsname="OlB1Fc"] { margin-bottom: 47px !important; } body:has(#blogger-plus-blogs-btn.blogger-plus-condensed) gm-raised-drawer a.PZtmhf.w42vwd { opacity: 0 !important; pointer-events: none !important; } gm-raised-drawer a.PZtmhf.w42vwd { transition: opacity 0.2s ease !important; } #blogger-plus-blogs-btn { transition: width 0.2s ease, background-color 0.2s ease !important; }',
     'button.bp-switch { position: relative !important; } button.bp-switch::before { content: "Anonymous"; position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 50%; text-align: center; color: #ffffff; font-size: 12px; pointer-events: none; } button.bp-switch::after { content: "Public"; position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: 50%; text-align: center; color: #ffffff; font-size: 12px; pointer-events: none; }',
-    'button.pYTkkf-Bz112c-LgbsSe { transform: translateX(-16px) !important; } #blogger-plus-bell-btn { color: #9aa0a6 !important; opacity: 0.75 !important; } html.blogger-dark #blogger-dark-toggle { color: #e8e8e8 !important; } #blogger-dark-toggle svg, #blogger-plus-bell-btn svg { display: block !important; visibility: visible !important; opacity: 1 !important; }',
+    'html.blogger-dark header { background-color: #1f1f1f !important; } html:not(.blogger-dark) header { background-color: #ffffff !important; } button.pYTkkf-Bz112c-LgbsSe { transform: translateX(-16px) !important; } #blogger-plus-bell-btn { color: #9aa0a6 !important; opacity: 0.75 !important; } html.blogger-dark #blogger-dark-toggle { color: #e8e8e8 !important; } #blogger-dark-toggle svg, #blogger-plus-bell-btn svg { display: block !important; visibility: visible !important; opacity: 1 !important; }',
     'html.blogger-dark div.ekgwGc.SFCWId { background-color: #242424 !important; border: 1px solid #4a4a4a !important; box-sizing: border-box !important; } html.blogger-dark div[jsname="Zvm6Sb"], html.blogger-dark div[jsname="Lu0Fq"] { background-color: #e65100 !important; color: #ffffff !important; }',
     'html.blogger-dark div.bbkuDf[jsname="zHnWub"] { background-color: #242424 !important; border: 1px solid #4a4a4a !important; box-sizing: border-box !important; }',
     'img[src*="logo_blogger"] { display: none !important; visibility: hidden !important; opacity: 0 !important; }',
@@ -3288,7 +3288,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.198';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.199';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -3315,7 +3315,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.198: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.199: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
@@ -3463,7 +3463,8 @@
       for (var hei = 0; hei < headEls.length; hei++) {
         var hetx = (headEls[hei].textContent || '').trim();
         if (hetx === "Manage Blogs I'm Following" || hetx.indexOf('These are the blogs and sites you are following.') === 0) headEls[hei].style.setProperty('display', 'none', 'important');
-        if ((hetx === 'Add' || hetx === '+ Add blog' || hetx === '+') && headEls[hei].getBoundingClientRect().left > 600) { var addBtn = headEls[hei].closest('button, [role="button"], a') || headEls[hei]; addBtn.style.setProperty('font-size', '0', 'important'); if (!addBtn.querySelector('.bp-add-plus')) { var bpPlus = document.createElement('span'); bpPlus.className = 'bp-add-plus'; bpPlus.textContent = '+'; bpPlus.style.cssText = 'font-size:28px;pointer-events:none;color:inherit'; addBtn.appendChild(bpPlus); } addBtn.title = 'Add blog'; addBtn.setAttribute('aria-label', 'Add blog'); addBtn.style.setProperty('position', 'fixed', 'important'); addBtn.style.setProperty('left', '288px', 'important'); addBtn.style.setProperty('top', '8px', 'important'); addBtn.style.setProperty('width', '48px', 'important'); addBtn.style.setProperty('height', '48px', 'important');  addBtn.style.setProperty('text-align', 'center', 'important'); addBtn.style.setProperty('line-height', '48px', 'important'); addBtn.style.setProperty('z-index', '9999', 'important'); addBtn.style.setProperty('cursor', 'pointer', 'important'); if (!addBtn.dataset.bpTip) { addBtn.dataset.bpTip = '1'; addBtn.addEventListener('mouseenter', function () { var tip = document.createElement('div'); tip.id = 'bp-add-tip'; tip.textContent = 'Add blog'; tip.style.cssText = 'position:fixed;left:288px;top:60px;background:#2a2a2a;color:#ffffff;border:1px solid #4a4a4a;padding:4px 8px;border-radius:4px;font-size:12px;z-index:10000;pointer-events:none'; document.body.appendChild(tip); }); addBtn.addEventListener('mouseleave', function () { var tip = document.getElementById('bp-add-tip'); if (tip) tip.remove(); }); } }
+        if ((hetx === 'Add' || hetx === '+ Add blog') && headEls[hei].getBoundingClientRect().left > 600) { var addBtn = headEls[hei].closest('button, [role="button"], a') || headEls[hei]; addBtn.style.setProperty('visibility', 'hidden', 'important'); if (!document.getElementById('bp-add-plus-btn')) { var ownPlus = document.createElement('button'); ownPlus.id = 'bp-add-plus-btn'; ownPlus.type = 'button'; ownPlus.textContent = '+'; ownPlus.title = 'Add blog'; ownPlus.setAttribute('aria-label', 'Add blog'); ownPlus.style.cssText = 'position:fixed;left:288px;top:8px;width:48px;height:48px;font-size:28px;line-height:48px;text-align:center;z-index:9999;cursor:pointer;background:transparent;border:none;color:inherit;padding:0'; ownPlus.addEventListener('click', function () { addBtn.click(); }); document.body.appendChild(ownPlus); } }
+        if (hetx.indexOf('\u00a92027 Blogger') === 0 && headEls[hei].children.length <= 2) headEls[hei].style.setProperty('display', 'none', 'important');
       }
       var statusEls = document.querySelectorAll('div, span');
       for (var sei = 0; sei < statusEls.length; sei++) {
@@ -3508,7 +3509,7 @@
             var manage = document.createElement('a');
             manage.href = '/dashboard/reading/manage';
             manage.textContent = '\u270E'; manage.title = 'Manage'; manage.setAttribute('aria-label', 'Manage'); manage.style.fontSize = '16px';
-            manage.style.cssText = 'margin-left:auto;font-size:18px;color:#8ab4f8;text-decoration:none;';
+            manage.style.cssText = 'margin-left:auto;font-size:18px;color:#fdd835;text-decoration:none;transform:scaleX(-1);display:inline-block;';
             a.appendChild(manage);
           }
           side.appendChild(a);
