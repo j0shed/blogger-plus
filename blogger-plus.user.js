@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.219
+// @version      1.9.220
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -3292,7 +3292,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.219';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.220';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -3319,7 +3319,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.219: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.220: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
@@ -3544,8 +3544,7 @@
     if (blogsBtn) {
       var readingLabel = findNavLabel('Posts');
       var labelRect = readingLabel ? readingLabel.getBoundingClientRect() : null;
-      var condensed = !labelRect || labelRect.width === 0 ||
-        labelRect.left < 40;
+      var condensed = location.pathname !== '/dashboard/reading' && (!labelRect || labelRect.width === 0 || labelRect.left < 40);
       blogsBtn.classList.toggle('blogger-plus-condensed', !!condensed);
       var hamBtn = document.querySelector('header div.gb_od[role="button"]');
       if (hamBtn) {
