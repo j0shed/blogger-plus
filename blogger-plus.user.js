@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.129
+// @version      1.9.130
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,9 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.130: logo_blogger image hidden.
+// Joshua Jan 1 2027.
+//
 // v1.9.129: all native header images hidden.
 // Joshua Jan 1 2027.
 //
@@ -849,6 +852,7 @@
     '}',
     'span[role="menuitem"] a.Un8wMb { padding-left: 8px !important; }',
     'a.NUK5Wd, .gb_v.gb_Ne, div.E9213c { display: none !important; }',
+    'img[src*="logo_blogger"] { display: none !important; visibility: hidden !important; opacity: 0 !important; }',
     'header img:not(.blogger-plus-logo) { display: none !important; visibility: hidden !important; }',
     'header a.gb_ye, header .gb_hd, header .gb_id { display: none !important; visibility: hidden !important; }',
     'html.blogger-plus-layout iframe.Y5Fgvd { position: fixed !important; left: 280px !important; top: 64px !important; width: calc(100vw - 280px) !important; height: calc(100dvh - 64px) !important; z-index: 1 !important; } html.blogger-plus-layout div[jsname="E8Lflb"] { position: fixed !important; left: 288px !important; top: 8px !important; z-index: 2147483000 !important; } html.blogger-plus-layout div[jsname="gNLype"] { position: fixed !important; left: 336px !important; top: 8px !important; z-index: 2147483000 !important; } html.blogger-plus-layout div[jsname="Ob2vef"] { position: fixed !important; left: 384px !important; top: 8px !important; z-index: 2147483000 !important; }',
@@ -3081,7 +3085,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.129';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.130';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -3108,7 +3112,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.129: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.130: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
