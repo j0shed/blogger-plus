@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.181
+// @version      1.9.182
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -3243,7 +3243,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.181';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.182';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -3270,7 +3270,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.181: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.182: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
@@ -3411,6 +3411,16 @@
           switchBtns[swi].appendChild(swLabel);
         }
         } catch (e) { document.title = 'Blogger Plus switch error: ' + e.message; }
+      }
+      var statusEls = document.querySelectorAll('div, span');
+      for (var sei = 0; sei < statusEls.length; sei++) {
+        var setx = (statusEls[sei].textContent || '').trim();
+        if ((setx === 'Anonymous' || setx === 'Public') && statusEls[sei].getBoundingClientRect().left > 600) statusEls[sei].style.setProperty('display', 'none', 'important');
+      }
+      var manageMain = document.querySelector('button.bp-switch');
+      if (manageMain) {
+        var anc = manageMain;
+        for (var aci = 0; aci < 8 && anc.parentElement; aci++) { anc = anc.parentElement; anc.style.setProperty('max-width', 'calc(100vw - 320px)', 'important'); anc.style.setProperty('box-sizing', 'border-box', 'important'); }
       }
       if (!document.getElementById('blogger-plus-manage-sidebar')) {
         var lastBlogId = '';
