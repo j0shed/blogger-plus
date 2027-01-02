@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.122
+// @version      1.9.123
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,9 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.123: layout iframe access dump.
+// Joshua Jan 1 2027.
+//
 // v1.9.122: layout iframe box sizing.
 // Joshua Jan 1 2027.
 //
@@ -2377,6 +2380,26 @@
         lines.push('  ' + describeElement(gadgets[gi]) + ' rect left=' + Math.round(gr.left) + ' top=' + Math.round(gr.top) + ' w=' + Math.round(gr.width) + ' h=' + Math.round(gr.height) + ' bg=' + gs.backgroundColor + ' color=' + gs.color);
       }
     }
+    var lf = document.querySelector('iframe.Y5Fgvd');
+    if (lf) {
+      lines.push('Layout iframe src: ' + (lf.getAttribute('src') || 'none'));
+      try {
+        var ld = lf.contentDocument;
+        lines.push('Layout iframe access: ' + (ld ? 'same-origin' : 'blocked'));
+        if (ld && ld.body) {
+          lines.push('Layout iframe body: ' + ld.body.className + ' text=' + (ld.body.textContent || '').replace(/\s+/g, ' ').slice(0, 200));
+          var inners = ld.querySelectorAll('div, a, span');
+          var ishown = 0;
+          for (var ii = 0; ii < inners.length && ishown < 60; ii++) {
+            var ir = inners[ii].getBoundingClientRect();
+            if (ir.width === 0 || ir.height === 0) continue;
+            var istyle = lf.contentWindow.getComputedStyle(inners[ii]);
+            lines.push('  Inner: ' + inners[ii].tagName.toLowerCase() + '.' + String(inners[ii].className || '').split(' ').join('.') + ' rect left=' + Math.round(ir.left) + ' top=' + Math.round(ir.top) + ' w=' + Math.round(ir.width) + ' h=' + Math.round(ir.height) + ' bg=' + istyle.backgroundColor + ' color=' + istyle.color + ' text="' + (inners[ii].textContent || '').replace(/\s+/g, ' ').slice(0, 60) + '"');
+            ishown++;
+          }
+        }
+      } catch (e) { lines.push('Layout iframe access: error ' + e.message); }
+    }
     return lines.join('\n');
   }
 
@@ -3008,7 +3031,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.122';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.123';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -3035,7 +3058,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.122: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.123: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
