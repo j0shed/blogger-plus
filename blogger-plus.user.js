@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.162
+// @version      1.9.163
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,9 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.163: divider gaps closed.
+// Joshua Jan 1 2027.
+//
 // v1.9.162: dividers hidden, positions kept.
 // Joshua Jan 1 2027.
 //
@@ -955,14 +958,14 @@
     '.blogger-plus-public-menuitem { display: block !important; visibility: visible !important; opacity: 1 !important; }',
     'div[jsname="UOx8F"][role="button"] { margin-left: 0 !important; padding-left: 8px !important; transform: none !important; text-align: left !important; } div[jsname="UOx8F"][role="button"] span.MIJMVe::before { content: "\\00a0\\00a0\\00a0" !important; }',
     'gm-raised-drawer select, gm-raised-drawer [role="listbox"], gm-raised-drawer div.hMNMsd { display: none !important; visibility: hidden !important; }',
-    'gm-raised-drawer a.PZtmhf.w42vwd { display: flex !important; visibility: visible !important; position: fixed !important; left: -16px !important; top: 545px !important; width: 256px !important; height: 47px !important; align-items: center !important; padding-left: 8px !important; box-sizing: border-box !important; z-index: 5 !important; background: transparent !important; } gm-raised-drawer a.PZtmhf.w42vwd span.L8lkGc { font-size: 15px !important; font-weight: 400 !important; margin-left: 14px !important; } gm-raised-drawer a.PZtmhf.w42vwd span.DPvwYc { font-size: 24px !important; } gm-raised-drawer a.PZtmhf.w42vwd:hover { background: rgba(128,128,128,0.15) !important; } html.blogger-dark gm-raised-drawer a.PZtmhf.w42vwd, html.blogger-dark gm-raised-drawer a.PZtmhf.w42vwd span { color: #e8e8e8 !important; } html:not(.blogger-dark) gm-raised-drawer a.PZtmhf.w42vwd, html:not(.blogger-dark) gm-raised-drawer a.PZtmhf.w42vwd span { color: #202124 !important; } div.pXeIKc.JmGqHc[jsname="OlB1Fc"] { margin-bottom: 47px !important; } body:has(#blogger-plus-blogs-btn.blogger-plus-condensed) gm-raised-drawer a.PZtmhf.w42vwd { display: none !important; }',
+    'gm-raised-drawer a.PZtmhf.w42vwd { display: flex !important; visibility: visible !important; position: fixed !important; left: -16px !important; top: 537px !important; width: 256px !important; height: 47px !important; align-items: center !important; padding-left: 8px !important; box-sizing: border-box !important; z-index: 5 !important; background: transparent !important; } gm-raised-drawer a.PZtmhf.w42vwd span.L8lkGc { font-size: 15px !important; font-weight: 400 !important; margin-left: 14px !important; } gm-raised-drawer a.PZtmhf.w42vwd span.DPvwYc { font-size: 24px !important; } gm-raised-drawer a.PZtmhf.w42vwd:hover { background: rgba(128,128,128,0.15) !important; } html.blogger-dark gm-raised-drawer a.PZtmhf.w42vwd, html.blogger-dark gm-raised-drawer a.PZtmhf.w42vwd span { color: #e8e8e8 !important; } html:not(.blogger-dark) gm-raised-drawer a.PZtmhf.w42vwd, html:not(.blogger-dark) gm-raised-drawer a.PZtmhf.w42vwd span { color: #202124 !important; } div.pXeIKc.JmGqHc[jsname="OlB1Fc"] { margin-bottom: 47px !important; } body:has(#blogger-plus-blogs-btn.blogger-plus-condensed) gm-raised-drawer a.PZtmhf.w42vwd { display: none !important; }',
     'img[src*="logo_blogger"] { display: none !important; visibility: hidden !important; opacity: 0 !important; }',
     'header a.gb_ye, header .gb_hd, header .gb_id { display: none !important; visibility: hidden !important; }',
     'html.blogger-plus-layout iframe.Y5Fgvd { position: fixed !important; left: 280px !important; top: 64px !important; width: calc(100vw - 280px) !important; height: calc(100dvh - 64px) !important; z-index: 1 !important; } html.blogger-plus-layout div[jsname="E8Lflb"] { position: fixed !important; left: 288px !important; top: 8px !important; z-index: 2147483000 !important; } html.blogger-plus-layout div[jsname="gNLype"] { position: fixed !important; left: 336px !important; top: 8px !important; z-index: 2147483000 !important; } html.blogger-plus-layout div[jsname="Ob2vef"] { position: fixed !important; left: 384px !important; top: 8px !important; z-index: 2147483000 !important; }',
     'html.blogger-dark iframe.Y5Fgvd { background: #1e1e1e !important; border: 1px solid #4a4a4a !important; box-sizing: border-box !important; }',
     'html.blogger-dark.blogger-plus-layout .MCcOAc > *:not(gm-raised-drawer):not(header) div { border-color: #4a4a4a !important; } html.blogger-dark.blogger-plus-layout .MCcOAc > *:not(gm-raised-drawer):not(header) a { color: #8ab4f8 !important; }',
     'gm-raised-drawer span[role="menuitem"], gm-raised-drawer a.Un8wMb, gm-raised-drawer a.FKF6mc { border-top: none !important; border-bottom: none !important; } gm-raised-drawer div[jsname="UOx8F"][role="button"]:hover { background: rgba(128,128,128,0.15) !important; }',
-    'gm-raised-drawer div[jsname="UOx8F"][role="button"] { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; width: 256px !important; height: 48px !important; } gm-raised-drawer hr, gm-raised-drawer [role="separator"] { display: none !important; } gm-raised-drawer div.NPMd1c.kPIrwc { visibility: hidden !important; background: transparent !important; border: none !important; }',
+    'gm-raised-drawer div[jsname="UOx8F"][role="button"] { background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; width: 256px !important; height: 48px !important; } gm-raised-drawer hr, gm-raised-drawer [role="separator"] { display: none !important; } gm-raised-drawer div.NPMd1c.kPIrwc { display: none !important; } gm-raised-drawer div.pXeIKc.lZa6Sd[jsname="p5xRZb"] { margin-top: -8px !important; }',
     'html.blogger-dark gm-raised-drawer, html.blogger-dark gm-raised-drawer > div, html.blogger-dark gm-raised-drawer [role="dialog"], html.blogger-dark gm-raised-drawer .SpTCHb { background: linear-gradient(to right, #1e1e1e 256px, transparent 256px) !important; }',
     'html.blogger-dark span[role="menuitem"] a.Un8wMb:hover, html.blogger-dark gm-raised-drawer a.FKF6mc:hover { background: rgba(255,255,255,0.08) !important; border-radius: 0 !important; } .blogger-plus-public-row { border-radius: 0 !important; }',
     'html.blogger-dark .DPvwYc { color: #e8e8e8 !important; } html:not(.blogger-dark) .DPvwYc { color: #444746 !important; }',
@@ -3206,7 +3209,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.162';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.163';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -3233,7 +3236,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.162: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.163: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
