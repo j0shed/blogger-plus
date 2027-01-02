@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.137
+// @version      1.9.138
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,9 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.138: condensed blog icon only.
+// Joshua Jan 1 2027.
+//
 // v1.9.137: transitions off, dump analysis.
 // Joshua Jan 1 2027.
 //
@@ -862,7 +865,7 @@
     '  #blogger-plus-tools-btn { display: flex !important; position: fixed !important; right: 124px !important; top: 12px !important; z-index: 2147483646 !important; width: 40px !important; height: 40px !important; border-radius: 50% !important; border: none !important; background: transparent !important; color: inherit !important; align-items: center !important; justify-content: center !important; cursor: pointer !important; font-size: 20px !important; }',
     '}',
     'gm-raised-drawer, gm-raised-drawer > div { overflow: hidden !important; }',
-    '#blogger-plus-blogs-btn.blogger-plus-condensed { width: 52px !important; left: 8px !important; padding: 6px !important; justify-content: center !important; }',
+    '#blogger-plus-blogs-btn.blogger-plus-condensed { width: 48px !important; left: 0 !important; padding: 6px 0 6px 8px !important; justify-content: flex-start !important; background: transparent !important; border: none !important; box-shadow: none !important; }',
     '#blogger-plus-blogs-btn.blogger-plus-condensed .blogger-plus-blogs-name, #blogger-plus-blogs-btn.blogger-plus-condensed .blogger-plus-blogs-chevron { display: none !important; }',
     '.blogger-plus-public-row {',
     '  display: flex !important; align-items: center !important; gap: 12px !important;',
@@ -3131,7 +3134,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.137';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.138';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -3158,7 +3161,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.137: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.138: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
