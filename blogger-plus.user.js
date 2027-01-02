@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.159
+// @version      1.9.160
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -49,6 +49,9 @@
 // the synthetic change event when a blog is picked, the script
 // falls back after a short wait to opening that blog's posts page
 // directly, using the numeric blog ID from the option.
+// v1.9.160: B+ logo left 48.
+// Joshua Jan 1 2027.
+//
 // v1.9.159: hamburger left 4px.
 // Joshua Jan 1 2027.
 //
@@ -936,7 +939,7 @@
     '}',
     'span[role="menuitem"] a.Un8wMb { padding-left: 8px !important; }',
     'a.NUK5Wd, .gb_v.gb_Ne, div.E9213c { display: none !important; }',
-    'header div.gb_od[role="button"] { margin-left: -12px !important; } #blogger-plus-header-logo { position: fixed !important; left: 56px !important; top: 20px !important; z-index: 2147483000 !important; }',
+    'header div.gb_od[role="button"] { margin-left: -12px !important; } #blogger-plus-header-logo { position: fixed !important; left: 48px !important; top: 20px !important; z-index: 2147483000 !important; }',
     'form.gb_4d.gb_ef[role="search"] { position: fixed !important; left: 274px !important; top: 8px !important; width: 559px !important; transition: none !important; }',
     '#blogger-dark-blog-picker-list { order: 1 !important; } #blogger-dark-blog-picker-search { order: 2 !important; margin: 8px 56px 8px 8px !important; } #blogger-dark-blog-picker-header { order: 3 !important; position: absolute !important; right: 8px !important; bottom: 8px !important; padding: 0 !important; } #blogger-dark-blog-picker-title, #blogger-dark-blog-picker-count { display: none !important; } #blogger-dark-blog-picker-close { padding: 12px 14px !important; }',
     'div.gb_ed { display: none !important; visibility: hidden !important; }',
@@ -3197,7 +3200,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.159';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.160';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -3224,7 +3227,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.159: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.160: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
