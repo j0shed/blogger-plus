@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.195
+// @version      1.9.196
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -3264,7 +3264,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.195';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.196';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -3291,7 +3291,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.195: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.196: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
@@ -3448,7 +3448,7 @@
       var manageMain = document.querySelector('button.bp-switch');
       if (manageMain) {
         var anc = manageMain;
-        for (var aci = 0; aci < 8 && anc.parentElement; aci++) { anc = anc.parentElement; anc.style.setProperty('max-width', 'calc(100vw - 300px)', 'important'); anc.style.setProperty('box-sizing', 'border-box', 'important'); }
+        for (var aci = 0; aci < 8 && anc.parentElement; aci++) { anc = anc.parentElement; anc.style.setProperty('max-width', 'calc(100vw - 317px)', 'important'); anc.style.setProperty('overflow-x', 'hidden', 'important'); anc.style.setProperty('box-sizing', 'border-box', 'important'); }
       }
       if (!document.getElementById('blogger-plus-manage-sidebar')) {
         var lastBlogId = '';
