@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Blogger Plus
 // @namespace    https://syko.org/
-// @version      1.9.184
+// @version      1.9.185
 // @description  Dark mode for the Blogger admin at draft.blogger.com, with a moon/sun toggle and a big blog list with favicons and search. Follows your device setting by default.
 // @author       Joshua Shear, Shear LLC
 // @homepageURL  https://github.com/j0shed/blogger-plus
@@ -3243,7 +3243,7 @@
     blogsBtn.type = 'button';
     blogsBtn.textContent = 'Blogs';
     blogsBtn.setAttribute('aria-label', 'Open blog list');
-    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.184';
+    blogsBtn.title = 'Open blog list, Blogger Plus 1.9.185';
     blogsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
       if (event.shiftKey) {
@@ -3270,7 +3270,7 @@
           bar.addEventListener('click', function () { bar.remove(); });
           document.body.appendChild(bar);
         }
-        bar.textContent = 'Blogger Plus 1.9.184: blog list not built. ' +
+        bar.textContent = 'Blogger Plus 1.9.185: blog list not built. ' +
           (lastPickerDiagnostic || 'no diagnostic') +
           '. Screenshot this bar.';
       }
@@ -3416,7 +3416,7 @@
       for (var hei = 0; hei < headEls.length; hei++) {
         var hetx = (headEls[hei].textContent || '').trim();
         if (hetx === "Manage Blogs I'm Following" || hetx.indexOf('These are the blogs and sites you are following.') === 0) headEls[hei].style.setProperty('display', 'none', 'important');
-        if ((hetx === 'Add' || hetx === '+ Add blog' || hetx === '+') && headEls[hei].getBoundingClientRect().left > 600) { headEls[hei].textContent = '+'; headEls[hei].title = 'Add blog'; headEls[hei].setAttribute('aria-label', 'Add blog'); headEls[hei].style.setProperty('position', 'fixed', 'important'); headEls[hei].style.setProperty('left', '288px', 'important'); headEls[hei].style.setProperty('top', '8px', 'important'); headEls[hei].style.setProperty('width', '48px', 'important'); headEls[hei].style.setProperty('height', '48px', 'important'); headEls[hei].style.setProperty('font-size', '28px', 'important'); headEls[hei].style.setProperty('text-align', 'center', 'important'); headEls[hei].style.setProperty('line-height', '48px', 'important'); headEls[hei].style.setProperty('z-index', '9999', 'important'); }
+        if ((hetx === 'Add' || hetx === '+ Add blog' || hetx === '+') && headEls[hei].getBoundingClientRect().left > 600) { var addBtn = headEls[hei].closest('button, [role="button"], a') || headEls[hei]; addBtn.textContent = '+'; addBtn.title = 'Add blog'; addBtn.setAttribute('aria-label', 'Add blog'); addBtn.style.setProperty('position', 'fixed', 'important'); addBtn.style.setProperty('left', '288px', 'important'); addBtn.style.setProperty('top', '8px', 'important'); addBtn.style.setProperty('width', '48px', 'important'); addBtn.style.setProperty('height', '48px', 'important'); addBtn.style.setProperty('font-size', '28px', 'important'); addBtn.style.setProperty('text-align', 'center', 'important'); addBtn.style.setProperty('line-height', '48px', 'important'); addBtn.style.setProperty('z-index', '9999', 'important'); addBtn.style.setProperty('cursor', 'pointer', 'important'); if (!addBtn.dataset.bpTip) { addBtn.dataset.bpTip = '1'; addBtn.addEventListener('mouseenter', function () { var tip = document.createElement('div'); tip.id = 'bp-add-tip'; tip.textContent = 'Add blog'; tip.style.cssText = 'position:fixed;left:288px;top:60px;background:#2a2a2a;color:#ffffff;border:1px solid #4a4a4a;padding:4px 8px;border-radius:4px;font-size:12px;z-index:10000;pointer-events:none'; document.body.appendChild(tip); }); addBtn.addEventListener('mouseleave', function () { var tip = document.getElementById('bp-add-tip'); if (tip) tip.remove(); }); } }
       }
       var statusEls = document.querySelectorAll('div, span');
       for (var sei = 0; sei < statusEls.length; sei++) {
